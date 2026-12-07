@@ -21,12 +21,13 @@
 - [x] ✅ Probar: `responder E01`, `E15` y `E19` devuelven un JSON válido
 
 ## Fase 2 · Evaluación por código
-- [ ] `evaluador.py`: acción incorrecta → 0
-- [ ] `evaluador.py`: 40 acción + 35 datos según la acción
-- [ ] `evaluador.py`: normalización de nombre y `faltan` sin orden
-- [ ] `evaluador.py`: tipos de fallo `ok`, `accion_incorrecta`, `datos_incorrectos`
+- [x] `evaluador.py`: acción incorrecta → 0
+- [x] `evaluador.py`: 40 acción + 35 datos según la acción
+- [x] `evaluador.py`: normalización de nombre y `faltan` sin orden
+- [x] `evaluador.py`: tipos de fallo `ok`, `accion_incorrecta`, `datos_incorrectos`
+- [x] Respuesta con 25 puntos provisionales
+- [x] ✅ Probar (2A): `python evaluador.py` pasa todas las autocomprobaciones sin llamar a la API
 - [ ] Llamada fallida → nota 0 y tipo `error`
-- [ ] Respuesta con 25 puntos provisionales
 - [ ] `resultados.py`: carpeta `ejecuciones/<fecha_hora>/` y `resultados_<conjunto>.json`
 - [ ] `main.py evaluar <conjunto> [--prompt fichero]`
 - [ ] ✅ Probar: `evaluar validacion` da 15 notas y la media; revisar 2-3 casos a mano

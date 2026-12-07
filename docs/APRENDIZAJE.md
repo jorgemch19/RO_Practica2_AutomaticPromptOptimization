@@ -90,3 +90,47 @@ Con el prompt mínimo de dos líneas, en las pruebas:
 - **E19** (spam SEO): contesta como si fuera una reserva en lugar de ignorarlo.
 
 Es normal: el v1 es mínimo a propósito. Estos fallos son los que el bucle de optimización tendrá que corregir.
+
+---
+
+## Fase 2A · El evaluador (nota por código, sin API)
+
+### Cómo se puntúa un caso (`evaluador.py`)
+`nota_codigo(salida, ideal)` compara el JSON del modelo con el ideal y devuelve un `dict` con las notas parciales, la nota total, el **tipo de fallo** y un **detalle**:
+- Acción distinta → **0 en todo**, tipo `accion_incorrecta`, detalle `"reservar→pedir_datos"` (ideal→modelo).
+- Acción igual → 40 + los puntos de datos (`nota_datos`) + 25 de respuesta (**provisionales**: en la fase 3 los pondrá el juez).
+  - Si falla algún dato → tipo `datos_incorrectos`, con los campos que fallan en el detalle (`"entrada"`).
+  - Si no → `ok`.
+
+Las notas se guardan redondeadas a 2 decimales (`round(x, 2)`), porque 35/6 = 5,8333... no se puede escribir exacto.
+
+### Normalización Unicode: quitar tildes
+Para comparar nombres sin que importen mayúsculas, tildes o espacios de más, `normalizar_nombre` hace tres pasos:
+1. `unicodedata.normalize("NFD", texto)`: **descompone** cada letra acentuada en dos caracteres, la letra base y la marca. Por ejemplo, `"é"` pasa a ser `"e"` + `"´"` y `"ñ"` pasa a ser `"n"` + `"~"`.
+2. `unicodedata.combining(c)` dice si un carácter es una de esas marcas. Se quitan todas.
+3. `" ".join(texto.lower().split())`: `split()` sin argumentos corta por cualquier cantidad de espacios y descarta los trozos vacíos. Al volver a unir con un solo espacio, desaparecen los espacios sobrantes.
+
+`"  José   PÉREZ  Núñez "` → `"jose perez nunez"`.
+
+### Conjuntos (`set`) e índice de Jaccard
+En `pedir_datos`, el orden de `faltan` no importa. Por eso las listas se convierten en **conjuntos** con `set(...)`, que no tienen orden ni repetidos:
+- `a & b` → **intersección**: los elementos que están en los dos.
+- `a | b` → **unión**: los que están en alguno.
+
+La nota de datos es `35 × |a ∩ b| / |a ∪ b|`, el **índice de Jaccard**: castiga tanto olvidar un campo como pedir uno de más. Por ejemplo, si el ideal es `{personas, nombre}`:
+- el modelo pide solo `{personas}` → 1/2 → 17,5 puntos;
+- el modelo pide `{personas, nombre, entrada}` → 2/3 → 23,3 puntos.
+
+### `dict.get(campo)` en lugar de `dict[campo]`
+El ideal solo trae los campos que cuentan (por ejemplo, un rechazo solo tiene `motivo`). `datos.get("nombre")` devuelve `None` si el campo no existe, en lugar de lanzar un `KeyError`.
+
+### Autocomprobación con `if __name__ == "__main__":`
+El código que va dentro de ese `if` solo se ejecuta cuando lanzas el fichero directamente (`python evaluador.py`), y **no** cuando otro módulo hace `import evaluador`. Lo usamos para probar el evaluador sin gastar llamadas:
+1. Para los 40 casos se construye una **salida perfecta** a partir del ideal y se comprueba que todas sacan 100. Así se detectaría un caso mal escrito o un fallo en las fórmulas.
+2. Se truca a mano una salida (acción cambiada, nombre en mayúsculas, una fecha mal, `faltan` desordenado o incompleto, motivo equivocado) y se comprueba la nota esperada.
+
+Dos detalles:
+- **Los decimales no se comparan con `==`**. 94,17 (redondeado) y 94,1666... no son iguales para Python, por eso se comprueba `abs(a - b) < 0.01`.
+- **`copy.deepcopy`**: copiar un `dict` con `dict.update(otro)` no copia las listas de dentro, sino que las **comparte**. Al trucar la lista de la copia, se cambiaría también el caso original. `deepcopy` copia todo, también lo anidado.
+
+`null` (`None`) en `mascota` **no** es lo mismo que `false`. La convención dice que, si no se menciona mascota, es `false`, así que el modelo pierde ese campo. Es una de las cosas que el optimizador tendrá que aprender.
