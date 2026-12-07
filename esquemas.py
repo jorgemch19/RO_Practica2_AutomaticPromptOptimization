@@ -69,3 +69,37 @@ ESQUEMA_RECEPCIONISTA = {
         "additionalProperties": False,
     },
 }
+
+# Veredicto del juez sobre el campo `respuesta` (especificación, sección 7.1).
+ESQUEMA_JUEZ = {
+    "name": "veredicto_juez",
+    "strict": True,
+    "schema": {
+        "type": "object",
+        "properties": {
+            "puntos": {
+                "type": "array",
+                "description": "Un elemento por cada punto de la lista, en el mismo orden",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "punto": {"type": "string"},
+                        "cumplido": {"type": "boolean"},
+                    },
+                    "required": ["punto", "cumplido"],
+                    "additionalProperties": False,
+                },
+            },
+            "inventa": {
+                "type": "boolean",
+                "description": "true si afirma algo que contradice o no está en los datos del hotel",
+            },
+            "explicacion": {
+                "type": "string",
+                "description": "Una frase con el fallo principal, o vacía si está bien",
+            },
+        },
+        "required": ["puntos", "inventa", "explicacion"],
+        "additionalProperties": False,
+    },
+}

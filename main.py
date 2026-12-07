@@ -2,7 +2,7 @@
 
 Uso:
     python main.py ping                     comprueba que la clave de API funciona
-    python main.py responder E01            el recepcionista contesta el caso E01
+    python main.py responder E01            el recepcionista contesta el caso E01 (y el juez lo puntúa)
     python main.py evaluar validacion       nota del prompt v1 en validación
     python main.py evaluar entreno --prompt prompts/otro.txt
 """
@@ -101,6 +101,42 @@ def comando_responder(args):
     acierto = "✅" if salida["accion"] == ideal["accion"] else "❌"
     print(f"\nAcción: modelo={salida['accion']} · ideal={ideal['accion']} {acierto}")
 
+    mostrar_nota_con_juez(caso, salida)
+
+
+def mostrar_nota_con_juez(caso, salida):
+    """Llama al juez (si hace falta) e imprime su veredicto y la nota del caso."""
+    ideal = caso["ideal"]
+    codigo = evaluador.nota_codigo(salida, ideal)
+
+    if salida["accion"] != ideal["accion"]:
+        print("\nSin juez: la acción es incorrecta, el caso vale 0.")
+        return
+    if not evaluador.necesita_juez(salida, ideal):
+        respuesta = evaluador.PUNTOS_RESPUESTA
+        print("\nSin juez: en `ignorar` no se contesta, la respuesta vale 25 directos.")
+    else:
+        print(f"\nLlamando al juez ({config.MODELO_JUEZ}, "
+              f"razonamiento {config.RAZONAMIENTO_JUEZ})...\n")
+        veredicto = evaluador.llamar_juez(caso, salida)
+        respuesta, tipo, detalle = evaluador.nota_respuesta(
+            veredicto, len(ideal["debe_mencionar"]))
+
+        print("VEREDICTO DEL JUEZ")
+        print("------------------")
+        for punto in veredicto["puntos"]:
+            print(f"{'✅' if punto['cumplido'] else '❌'} {punto['punto']}")
+        print(f"{'❌ Inventa algo' if veredicto['inventa'] else '✅ No inventa nada'}")
+        if veredicto["explicacion"]:
+            print(f"Explicación: {veredicto['explicacion']}")
+        print(f"Respuesta: {tipo}" + (f" ({detalle})" if detalle else ""))
+
+    nota = codigo["nota_accion"] + codigo["nota_datos"] + respuesta
+    print(f"\nNota del caso: {nota:.1f} = acción {codigo['nota_accion']:g} "
+          f"+ datos {codigo['nota_datos']:g} + respuesta {respuesta:.2f}")
+    if codigo["tipo_fallo"] != "ok":
+        print(f"Datos: {codigo['tipo_fallo']} ({codigo['detalle']})")
+
 
 def comando_evaluar(args):
     ruta_prompt = Path(args.prompt) if args.prompt else recepcionista.PROMPT_V1
@@ -136,7 +172,7 @@ def crear_parser():
     p_ping.set_defaults(funcion=comando_ping)
 
     p_responder = subcomandos.add_parser(
-        "responder", help="el recepcionista contesta un caso (con el prompt v1)"
+        "responder", help="el recepcionista contesta un caso (con el prompt v1) y el juez lo puntúa"
     )
     p_responder.add_argument("id", help="id del caso, p. ej. E01, V03, T02")
     p_responder.set_defaults(funcion=comando_responder)

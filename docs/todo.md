@@ -33,10 +33,11 @@
 - [x] ✅ Probar: `evaluar validacion` da 15 notas y la media; revisar 2-3 casos a mano
 
 ## Fase 3 · Juez LLM
-- [ ] `prompts/juez.txt`
-- [ ] `esquemas.py`: esquema del juez
-- [ ] `evaluador.py`: `nota_juez()` (25 × cumplidos / total, 0 si inventa)
-- [ ] Sin juez si la acción es incorrecta o es `ignorar`
+- [x] `prompts/juez.txt`
+- [x] `esquemas.py`: esquema del juez
+- [x] `evaluador.py`: `llamar_juez()` + `nota_respuesta()` (25 × cumplidos / total, 0 si inventa)
+- [x] ✅ Probar (3A): `python evaluador.py` en ✅ y `responder V02/V06/V09/V15` muestran el veredicto del juez
+- [ ] Sin juez si la acción es incorrecta o es `ignorar` (`necesita_juez` ya existe; falta usarla en `evaluar_conjunto`)
 - [ ] Tipos de fallo `respuesta_incompleta` y `dato_inventado` + explicación guardada
 - [ ] ✅ Probar: `evaluar validacion` con nota completa; revisar 2-3 explicaciones
 
