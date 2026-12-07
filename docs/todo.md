@@ -1,0 +1,66 @@
+# TODO · Versión 1
+
+> Marca cada casilla cambiando `[ ]` por `[x]`. El detalle de cada tarea está en `plan.md`.
+
+## Fase 1 · Un correo → un JSON (versión mínima que funciona)
+- [ ] Crear la carpeta del proyecto y el entorno virtual
+- [ ] `requirements.txt` (openai, python-dotenv, pandas, matplotlib) e instalarlo
+- [ ] `.env` con la clave y los modelos/razonamiento de cada papel
+- [ ] `.gitignore` con `.env` y `ejecuciones/`
+- [ ] `config.py`: leer `.env` y parámetros del bucle
+- [ ] `llm.py`: función `llamar()` básica
+- [ ] `main.py ping` (comprobar que la clave funciona)
+- [ ] Copiar la carpeta `casos/` al proyecto
+- [ ] `hotel.py`: construir el mensaje de usuario a partir de un caso
+- [ ] `esquemas.py`: JSON Schema formal de la salida del recepcionista
+- [ ] `llm.py`: structured outputs (`strict: true`)
+- [ ] `llm.py`: reintentos con espera creciente ante 429/5xx (máx. 5)
+- [ ] `prompts/recepcionista_v1.txt`
+- [ ] `recepcionista.py`: `responder(prompt, caso)`
+- [ ] `main.py responder <id>`: correo, JSON del modelo y JSON ideal
+- [ ] ✅ Probar: `responder E01`, `E15` y `E19` devuelven un JSON válido
+
+## Fase 2 · Evaluación por código
+- [ ] `evaluador.py`: acción incorrecta → 0
+- [ ] `evaluador.py`: 40 acción + 35 datos según la acción
+- [ ] `evaluador.py`: normalización de nombre y `faltan` sin orden
+- [ ] `evaluador.py`: tipos de fallo `ok`, `accion_incorrecta`, `datos_incorrectos`
+- [ ] Llamada fallida → nota 0 y tipo `error`
+- [ ] Respuesta con 25 puntos provisionales
+- [ ] `resultados.py`: carpeta `ejecuciones/<fecha_hora>/` y `resultados_<conjunto>.json`
+- [ ] `main.py evaluar <conjunto> [--prompt fichero]`
+- [ ] ✅ Probar: `evaluar validacion` da 15 notas y la media; revisar 2-3 casos a mano
+
+## Fase 3 · Juez LLM
+- [ ] `prompts/juez.txt`
+- [ ] `esquemas.py`: esquema del juez
+- [ ] `evaluador.py`: `nota_juez()` (25 × cumplidos / total, 0 si inventa)
+- [ ] Sin juez si la acción es incorrecta o es `ignorar`
+- [ ] Tipos de fallo `respuesta_incompleta` y `dato_inventado` + explicación guardada
+- [ ] ✅ Probar: `evaluar validacion` con nota completa; revisar 2-3 explicaciones
+
+## Fase 4 · Una ronda de optimización
+- [ ] `analizador.py`: media, fallos por tipo, puntos fuertes y ejemplos
+- [ ] `prompts/generador.txt` con las 5 reglas
+- [ ] `generador.py`: `generar(prompt_actual, analisis)`
+- [ ] `main.py ronda`: v1 en validación → v1 en entreno → análisis → v2 → v2 en validación → aceptar/descartar
+- [ ] Guardar `ronda_0/` y `ronda_1/` (prompt, resultados, análisis)
+- [ ] ✅ Probar: `python main.py ronda` muestra el v2 y su nota; el v2 es profesional y sin casos concretos
+
+## Fase 5 · Bucle completo
+- [ ] `orquestador.py`: bucle desde el mejor, aceptar con ≥ +2
+- [ ] Condiciones de parada: umbral 90, 3 rondas sin mejora, máximo 5 rondas
+- [ ] Carpeta por ronda y `historial.csv`
+- [ ] Test final, `resultados_test.json` y `prompt_final.txt`
+- [ ] Salida por consola con ✅/❌ y línea final
+- [ ] `python main.py` sin argumentos lanza el bucle
+- [ ] ✅ Probar: `python main.py` llega al final y deja todos los ficheros en `ejecuciones/`
+
+## Fase 6 · Gráficas y cierre
+- [ ] Gráfica 1: nota en validación por ronda (aceptados/descartados)
+- [ ] Gráfica 2: nota por tipo de acción, v1 frente al mejor
+- [ ] Gráfica 3: fallos por tipo en cada ronda
+- [ ] Generar gráficas al final del bucle y con `python main.py graficas <carpeta>`
+- [ ] `README.md`: instalación, `.env`, comandos y resultados
+- [ ] Ejecución completa de principio a fin guardada para la memoria
+- [ ] ✅ Probar: aparecen las 3 PNG y cuadran con `historial.csv`

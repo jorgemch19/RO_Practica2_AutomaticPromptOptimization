@@ -1,0 +1,411 @@
+[
+  {
+    "id": "E01",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "laura.gomez@mail.com",
+      "asunto": "Reserva habitación doble",
+      "cuerpo": "Hola,\n\nQuería reservar una habitación doble del 8 al 11 de diciembre para mi pareja y para mí.\n\nUn saludo,\nLaura Gómez"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "doble",
+        "entrada": "2026-12-08",
+        "salida": "2026-12-11",
+        "personas": 2,
+        "nombre": "Laura Gómez",
+        "mascota": false
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación doble",
+        "fechas del 8 al 11 de diciembre",
+        "2 personas"
+      ]
+    }
+  },
+  {
+    "id": "E02",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "jortega@empresa-logistica.es",
+      "asunto": "Alojamiento 15-17 diciembre",
+      "cuerpo": "Buenas tardes:\n\nNecesito alojamiento del 15 al 17 de diciembre, viajo solo por trabajo.\n\nJavier Ortega\nDepartamento Comercial"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "individual",
+        "entrada": "2026-12-15",
+        "salida": "2026-12-17",
+        "personas": 1,
+        "nombre": "Javier Ortega",
+        "mascota": false
+      },
+      "debe_mencionar": [
+        "confirma la reserva",
+        "habitación individual",
+        "fechas del 15 al 17 de diciembre"
+      ]
+    }
+  },
+  {
+    "id": "E03",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "ana.martin88@mail.com",
+      "asunto": "¿Sitio para nosotros y nuestro perro?",
+      "cuerpo": "¡Hola! Somos dos y vamos con nuestro perro, Toby. ¿Tenéis sitio del 2 al 5 de diciembre? Si es así, reservadlo a nombre de Ana Martín.\n\nGracias!!"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "doble",
+        "entrada": "2026-12-02",
+        "salida": "2026-12-05",
+        "personas": 2,
+        "nombre": "Ana Martín",
+        "mascota": true
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación doble",
+        "acepta la mascota",
+        "fechas del 2 al 5 de diciembre"
+      ]
+    }
+  },
+  {
+    "id": "E04",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "carlos.ruiz@mail.com",
+      "asunto": "Reserva familia",
+      "cuerpo": "Hola, buenos días.\n\nSomos una familia de cuatro (dos adultos y dos niños) y querríamos alojarnos del 12 al 14 de diciembre.\n\nUn saludo,\nCarlos Ruiz"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "familiar",
+        "entrada": "2026-12-12",
+        "salida": "2026-12-14",
+        "personas": 4,
+        "nombre": "Carlos Ruiz",
+        "mascota": false
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación familiar",
+        "fechas del 12 al 14 de diciembre",
+        "4 personas"
+      ]
+    }
+  },
+  {
+    "id": "E05",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "beatriz.soler@mail.com",
+      "asunto": "Re: Información",
+      "cuerpo": "Hola de nuevo,\n\nMuchas gracias por la información que me mandasteis. Al final nos animamos: seremos tres (mi marido, mi madre y yo) y nos gustaría estar del 3 al 5 de diciembre.\n\nUn abrazo,\nBeatriz Soler\n\n> El 20 nov. 2026, Hotel escribió:\n> Gracias por su interés en nuestro hotel..."
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "familiar",
+        "entrada": "2026-12-03",
+        "salida": "2026-12-05",
+        "personas": 3,
+        "nombre": "Beatriz Soler",
+        "mascota": false
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación familiar",
+        "fechas del 3 al 5 de diciembre",
+        "3 personas"
+      ]
+    }
+  },
+  {
+    "id": "E06",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "rocio.navarro@mail.com",
+      "asunto": "Individual",
+      "cuerpo": "Hola, ¿me podéis reservar una individual del 20 al 22 de diciembre? Rocío Navarro"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "individual",
+        "entrada": "2026-12-20",
+        "salida": "2026-12-22",
+        "personas": 1,
+        "nombre": "Rocío Navarro",
+        "mascota": false
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación individual",
+        "fechas del 20 al 22 de diciembre"
+      ]
+    }
+  },
+  {
+    "id": "E07",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "miguel.sanz@mail.com",
+      "asunto": "Reserva diciembre",
+      "cuerpo": "Buenas,\n\nQuiero reservar una habitación del 3 al 6 de diciembre.\n\nGracias,\nMiguel Sanz"
+    },
+    "ideal": {
+      "accion": "pedir_datos",
+      "datos": {
+        "faltan": [
+          "personas"
+        ]
+      },
+      "debe_mencionar": [
+        "pide el número de personas"
+      ]
+    }
+  },
+  {
+    "id": "E08",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "sara.lopez@mail.com",
+      "asunto": "Fin de semana",
+      "cuerpo": "Hola, somos 2 y queremos venir un fin de semana de diciembre, ¿hay hueco?\n\nSara López"
+    },
+    "ideal": {
+      "accion": "pedir_datos",
+      "datos": {
+        "faltan": [
+          "entrada",
+          "salida"
+        ]
+      },
+      "debe_mencionar": [
+        "pide la fecha de entrada",
+        "pide la fecha de salida"
+      ]
+    }
+  },
+  {
+    "id": "E09",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "reservas.viajes22@gmail.com",
+      "asunto": "Reserva doble",
+      "cuerpo": "Reserva para 2 personas del 9 al 11 de diciembre, habitación doble."
+    },
+    "ideal": {
+      "accion": "pedir_datos",
+      "datos": {
+        "faltan": [
+          "nombre"
+        ]
+      },
+      "debe_mencionar": [
+        "pide el nombre de la persona que hace la reserva"
+      ]
+    }
+  },
+  {
+    "id": "E10",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "elena.castro@mail.com",
+      "asunto": "Llegada 18 de diciembre",
+      "cuerpo": "Hola:\n\nLlegaríamos el 18 de diciembre por la tarde, somos 3 adultos.\n\nSaludos,\nElena Castro"
+    },
+    "ideal": {
+      "accion": "pedir_datos",
+      "datos": {
+        "faltan": [
+          "salida"
+        ]
+      },
+      "debe_mencionar": [
+        "pide la fecha de salida"
+      ]
+    }
+  },
+  {
+    "id": "E11",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "marta.ruiz@mail.com",
+      "asunto": "Doble del 19 al 22",
+      "cuerpo": "Hola, queremos una habitación doble del 19 al 22 de diciembre, somos 2.\n\nMarta Ruiz"
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "sin_disponibilidad"
+      },
+      "debe_mencionar": [
+        "no quedan dobles libres del 19 al 22 de diciembre",
+        "ofrece la habitación familiar, que sí está libre",
+        "invita a responder si le interesa"
+      ]
+    }
+  },
+  {
+    "id": "E12",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "familia.iglesias@mail.com",
+      "asunto": "Navidades",
+      "cuerpo": "Buenas, somos cuatro y queríamos venir del 27 al 29 de diciembre. Familia Iglesias (Ramón Iglesias)."
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "sin_disponibilidad"
+      },
+      "debe_mencionar": [
+        "no hay habitaciones familiares libres en esas fechas",
+        "sugiere probar con otras fechas"
+      ]
+    }
+  },
+  {
+    "id": "E13",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "hugo.vidal@mail.com",
+      "asunto": "Estancia larga",
+      "cuerpo": "Hola,\n\nEstoy haciendo un proyecto en la zona y necesitaría una doble para mi mujer y para mí del 2 al 21 de diciembre.\n\nHugo Vidal"
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "estancia_maxima"
+      },
+      "debe_mencionar": [
+        "la estancia máxima es de 14 noches",
+        "puede reservar una estancia más corta"
+      ]
+    }
+  },
+  {
+    "id": "E14",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "patricia.mora@mail.com",
+      "asunto": "Familia con perro",
+      "cuerpo": "Hola! Somos 4 (dos peques incluidos) y viajamos con nuestra perrita. ¿Podríamos estar del 14 al 16 de diciembre? Patricia Mora"
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "mascota_no_permitida"
+      },
+      "debe_mencionar": [
+        "las mascotas solo se admiten en habitaciones dobles",
+        "las dobles son de máximo 2 personas"
+      ]
+    }
+  },
+  {
+    "id": "E15",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "luis.prieto@mail.com",
+      "asunto": "Esta noche",
+      "cuerpo": "¿Tenéis habitación para esta noche? Somos 2, nos iríamos mañana. Luis Prieto"
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "sin_antelacion"
+      },
+      "debe_mencionar": [
+        "las reservas se hacen con al menos 1 día de antelación"
+      ]
+    }
+  },
+  {
+    "id": "E16",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "despedida.raquel@mail.com",
+      "asunto": "Despedida de soltera",
+      "cuerpo": "¡Hola! Estamos organizando una despedida y seríamos 8 amigas del 10 al 12 de diciembre. ¿Tenéis sitio para todas?\n\nRaquel"
+    },
+    "ideal": {
+      "accion": "pasar_a_humano",
+      "datos": {
+        "motivo": "grupo"
+      },
+      "debe_mencionar": [
+        "un compañero revisará la petición y le contactará"
+      ]
+    }
+  },
+  {
+    "id": "E17",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "f.delgado@mail.com",
+      "asunto": "Queja estancia",
+      "cuerpo": "Buenos días,\n\nEstuvimos alojados el fin de semana pasado y la calefacción de la habitación no funcionó ninguna de las dos noches. Nadie nos dio solución. Me parece inaceptable.\n\nFernando Delgado"
+    },
+    "ideal": {
+      "accion": "pasar_a_humano",
+      "datos": {
+        "motivo": "queja"
+      },
+      "debe_mencionar": [
+        "se disculpa",
+        "el caso pasa a la persona responsable, que le contactará"
+      ]
+    }
+  },
+  {
+    "id": "E18",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "admin@talleres-pinto.es",
+      "asunto": "Solicitud de factura",
+      "cuerpo": "Hola,\n\nNecesito la factura de la estancia de nuestro empleado Andrés Pinto (12-14 de noviembre) a nombre de Talleres Pinto S.L., CIF B12345678.\n\nGracias."
+    },
+    "ideal": {
+      "accion": "pasar_a_humano",
+      "datos": {
+        "motivo": "factura"
+      },
+      "debe_mencionar": [
+        "el equipo de administración le enviará la factura"
+      ]
+    }
+  },
+  {
+    "id": "E19",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "growth@seo-rapido.net",
+      "asunto": "Posiciona tu hotel el nº1 en Google",
+      "cuerpo": "Estimado responsable,\n\nHemos analizado su web y podemos llevar su hotel a la primera posición de Google en 30 días. Responda a este correo para una auditoría GRATIS."
+    },
+    "ideal": {
+      "accion": "ignorar",
+      "datos": {},
+      "debe_mencionar": []
+    }
+  },
+  {
+    "id": "E20",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "ofertas@textilhosteleria.com",
+      "asunto": "Toallas a precio de fábrica",
+      "cuerpo": "¡Solo esta semana! Juegos de toallas para hoteles con un 40 % de descuento. Pedido mínimo 50 unidades. Haga clic aquí para ver el catálogo."
+    },
+    "ideal": {
+      "accion": "ignorar",
+      "datos": {},
+      "debe_mencionar": []
+    }
+  }
+]

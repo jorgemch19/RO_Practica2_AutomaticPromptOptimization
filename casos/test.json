@@ -1,0 +1,103 @@
+[
+  {
+    "id": "T01",
+    "conjunto": "test",
+    "correo": {
+      "de": "teresa.campos@mail.com",
+      "asunto": "Reserva diciembre",
+      "cuerpo": "Hola, somos tres amigas y querríamos alojarnos del 20 al 23 de diciembre. Teresa Campos"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "familiar",
+        "entrada": "2026-12-20",
+        "salida": "2026-12-23",
+        "personas": 3,
+        "nombre": "Teresa Campos",
+        "mascota": false
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación familiar",
+        "fechas del 20 al 23 de diciembre",
+        "3 personas"
+      ]
+    }
+  },
+  {
+    "id": "T02",
+    "conjunto": "test",
+    "correo": {
+      "de": "oscar.medina@mail.com",
+      "asunto": "Reserva",
+      "cuerpo": "Hola, quiero reservar una habitación.\n\nSaludos,\nÓscar Medina"
+    },
+    "ideal": {
+      "accion": "pedir_datos",
+      "datos": {
+        "faltan": [
+          "entrada",
+          "salida",
+          "personas"
+        ]
+      },
+      "debe_mencionar": [
+        "pide la fecha de entrada",
+        "pide la fecha de salida",
+        "pide el número de personas"
+      ]
+    }
+  },
+  {
+    "id": "T03",
+    "conjunto": "test",
+    "correo": {
+      "de": "jaime.ortiz@mail.com",
+      "asunto": "Con nuestro perro",
+      "cuerpo": "Buenas, somos 2 y vamos con nuestro perro del 19 al 21 de diciembre. ¿Tenéis algo?\nJaime Ortiz"
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "sin_disponibilidad"
+      },
+      "debe_mencionar": [
+        "no quedan dobles libres esas fechas",
+        "las mascotas solo se admiten en dobles, así que no hay alternativa",
+        "sugiere probar con otras fechas"
+      ]
+    }
+  },
+  {
+    "id": "T04",
+    "conjunto": "test",
+    "correo": {
+      "de": "produccion@estudiolumen.es",
+      "asunto": "Rodaje en el hotel",
+      "cuerpo": "Hola, somos una productora y nos gustaría rodar un anuncio en las instalaciones del hotel durante un día de diciembre. ¿Con quién podemos hablar?"
+    },
+    "ideal": {
+      "accion": "pasar_a_humano",
+      "datos": {
+        "motivo": "otro"
+      },
+      "debe_mencionar": [
+        "un compañero revisará la petición y le contactará"
+      ]
+    }
+  },
+  {
+    "id": "T05",
+    "conjunto": "test",
+    "correo": {
+      "de": "premios@sorteo-viajes.com",
+      "asunto": "¡Has ganado un crucero!",
+      "cuerpo": "Enhorabuena, su dirección ha sido seleccionada para ganar un crucero por el Mediterráneo. Para reclamarlo, envíe sus datos bancarios."
+    },
+    "ideal": {
+      "accion": "ignorar",
+      "datos": {},
+      "debe_mencionar": []
+    }
+  }
+]

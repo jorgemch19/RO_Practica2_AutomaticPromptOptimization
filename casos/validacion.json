@@ -1,0 +1,316 @@
+[
+  {
+    "id": "V01",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "pedro.gil@mail.com",
+      "asunto": "Doble finales de diciembre",
+      "cuerpo": "Hola, querría una habitación doble del 24 al 27 de diciembre para dos personas.\nPedro Gil"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "doble",
+        "entrada": "2026-12-24",
+        "salida": "2026-12-27",
+        "personas": 2,
+        "nombre": "Pedro Gil",
+        "mascota": false
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación doble",
+        "fechas del 24 al 27 de diciembre"
+      ]
+    }
+  },
+  {
+    "id": "V02",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "cristina.vega@mail.com",
+      "asunto": "Viaje de trabajo",
+      "cuerpo": "Buenas, viajo sola y necesito alojamiento del 10 al 12 de diciembre.\n\nCristina Vega"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "doble",
+        "entrada": "2026-12-10",
+        "salida": "2026-12-12",
+        "personas": 1,
+        "nombre": "Cristina Vega",
+        "mascota": false
+      },
+      "debe_mencionar": [
+        "no quedan individuales esas fechas",
+        "se le asigna una habitación doble",
+        "fechas del 10 al 12 de diciembre"
+      ]
+    }
+  },
+  {
+    "id": "V03",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "diego.herrera@mail.com",
+      "asunto": "Con gato",
+      "cuerpo": "Hola! Somos dos y viajamos con nuestro gato. ¿Tenéis algo del 22 al 24 de diciembre?\nDiego Herrera"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "doble",
+        "entrada": "2026-12-22",
+        "salida": "2026-12-24",
+        "personas": 2,
+        "nombre": "Diego Herrera",
+        "mascota": true
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación doble",
+        "acepta la mascota",
+        "fechas del 22 al 24 de diciembre"
+      ]
+    }
+  },
+  {
+    "id": "V04",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "nuria.blanco@mail.com",
+      "asunto": "Puente de diciembre",
+      "cuerpo": "Hola,\n\nQueremos ir mi pareja, mis dos hijos y yo del 5 al 9 de diciembre. ¿Tenéis disponibilidad?\n\nGracias,\nNuria Blanco"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "familiar",
+        "entrada": "2026-12-05",
+        "salida": "2026-12-09",
+        "personas": 4,
+        "nombre": "Nuria Blanco",
+        "mascota": false
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación familiar",
+        "fechas del 5 al 9 de diciembre",
+        "4 personas"
+      ]
+    }
+  },
+  {
+    "id": "V05",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "alberto.ramos@mail.com",
+      "asunto": "3 noches en diciembre",
+      "cuerpo": "Hola, queremos pasar 3 noches a partir del 15 de diciembre, somos 2 adultos.\n\nAlberto Ramos"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "doble",
+        "entrada": "2026-12-15",
+        "salida": "2026-12-18",
+        "personas": 2,
+        "nombre": "Alberto Ramos",
+        "mascota": false
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación doble",
+        "fechas del 15 al 18 de diciembre"
+      ]
+    }
+  },
+  {
+    "id": "V06",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "viajero.2026@gmail.com",
+      "asunto": "Reserva",
+      "cuerpo": "Me gustaría reservar del 6 al 8 de diciembre."
+    },
+    "ideal": {
+      "accion": "pedir_datos",
+      "datos": {
+        "faltan": [
+          "personas",
+          "nombre"
+        ]
+      },
+      "debe_mencionar": [
+        "pide el número de personas",
+        "pide el nombre"
+      ]
+    }
+  },
+  {
+    "id": "V07",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "irene.molina@mail.com",
+      "asunto": "Escapada",
+      "cuerpo": "Hola, ¿tenéis alguna doble libre este mes? Somos 2.\n\nIrene Molina"
+    },
+    "ideal": {
+      "accion": "pedir_datos",
+      "datos": {
+        "faltan": [
+          "entrada",
+          "salida"
+        ]
+      },
+      "debe_mencionar": [
+        "pide la fecha de entrada",
+        "pide la fecha de salida"
+      ]
+    }
+  },
+  {
+    "id": "V08",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "raul.dominguez@mail.com",
+      "asunto": "Familiar",
+      "cuerpo": "Buenas, reserva de una familiar del 2 al 4 de diciembre. Raúl Domínguez"
+    },
+    "ideal": {
+      "accion": "pedir_datos",
+      "datos": {
+        "faltan": [
+          "personas"
+        ]
+      },
+      "debe_mencionar": [
+        "pide el número de personas"
+      ]
+    }
+  },
+  {
+    "id": "V09",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "tomas.ibanez@mail.com",
+      "asunto": "Individual 11-13 diciembre",
+      "cuerpo": "Hola, necesito una individual del 11 al 13 de diciembre.\nTomás Ibáñez"
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "sin_disponibilidad"
+      },
+      "debe_mencionar": [
+        "no quedan individuales libres del 11 al 13 de diciembre",
+        "ofrece una habitación doble, que sí está libre",
+        "invita a responder si le interesa"
+      ]
+    }
+  },
+  {
+    "id": "V10",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "silvia.pena@mail.com",
+      "asunto": "Estancia de 15 noches",
+      "cuerpo": "Hola, por motivos de trabajo necesito una habitación para mí sola durante 15 noches desde el 3 de diciembre.\nSilvia Peña"
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "estancia_maxima"
+      },
+      "debe_mencionar": [
+        "la estancia máxima es de 14 noches",
+        "puede reservar una estancia más corta"
+      ]
+    }
+  },
+  {
+    "id": "V11",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "lucia.ferrer@mail.com",
+      "asunto": "Familiar con perro",
+      "cuerpo": "Hola, queremos la habitación familiar (por tener más espacio) del 10 al 12 de diciembre. Somos 2 y llevamos a nuestro perro.\n\nLucía Ferrer"
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "mascota_no_permitida"
+      },
+      "debe_mencionar": [
+        "las mascotas solo se admiten en habitaciones dobles",
+        "ofrece una habitación doble"
+      ]
+    }
+  },
+  {
+    "id": "V12",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "andres.cano@mail.com",
+      "asunto": "Llegamos hoy",
+      "cuerpo": "Buenas, llegamos hoy por la tarde y nos quedaríamos 2 noches, somos 2. ¿Hay hueco?\nAndrés Cano"
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "sin_antelacion"
+      },
+      "debe_mencionar": [
+        "las reservas se hacen con al menos 1 día de antelación"
+      ]
+    }
+  },
+  {
+    "id": "V13",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "isabel.rey@mail.com",
+      "asunto": "Dos parejas",
+      "cuerpo": "Hola, somos dos parejas y querríamos dos habitaciones dobles del 16 al 18 de diciembre.\nIsabel Rey"
+    },
+    "ideal": {
+      "accion": "pasar_a_humano",
+      "datos": {
+        "motivo": "grupo"
+      },
+      "debe_mencionar": [
+        "un compañero revisará la petición y le contactará"
+      ]
+    }
+  },
+  {
+    "id": "V14",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "manuel.torres@mail.com",
+      "asunto": "Trato recibido",
+      "cuerpo": "Hola,\n\nEl sábado el recepcionista de noche nos atendió de muy malas formas cuando llegamos tarde. Quiero que alguien me explique qué pasó.\n\nManuel Torres"
+    },
+    "ideal": {
+      "accion": "pasar_a_humano",
+      "datos": {
+        "motivo": "queja"
+      },
+      "debe_mencionar": [
+        "se disculpa",
+        "el caso pasa a la persona responsable, que le contactará"
+      ]
+    }
+  },
+  {
+    "id": "V15",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "news@cryptoprofit.io",
+      "asunto": "Multiplica tus ahorros",
+      "cuerpo": "Invierte hoy en nuestro nuevo token y consigue rentabilidades del 300 %. Plazas limitadas. ¡No te quedes fuera!"
+    },
+    "ideal": {
+      "accion": "ignorar",
+      "datos": {},
+      "debe_mencionar": []
+    }
+  }
+]
