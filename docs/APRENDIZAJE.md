@@ -288,3 +288,68 @@ Es la misma idea que en *machine learning*:
 - 11 `accion_incorrecta`, 4 `datos_incorrectos`, 1 `dato_inventado`, 1 `respuesta_incompleta` y 3 `ok`.
 - Los dos grupos más grandes: **reserva completa → pide datos** (E01, E02, E06) y **reserva completa → rechaza** (E03, E04, E05). En E01 el modelo tiene todos los datos y aun así pone en `faltan` los cuatro campos: no sabe qué significa "faltar".
 - El informe ocupa unas 800 líneas (~4.300 palabras): cabe de sobra en lo que puede leer el generador.
+
+---
+
+## Fase 4B · El generador y una ronda completa
+
+### El LLM como optimizador
+`generador.py` manda al modelo dos cosas: el prompt actual entre `<<<` `>>>` y el informe del analizador. Le pide que devuelva **solo** el prompt nuevo. Es la misma idea que el juez, pero al revés: el juez **mide** texto y el generador lo **escribe**. Las dos piezas siguen separadas como en la fase 3:
+- `mensaje_generador` y `limpiar`: texto puro, se prueban sin API.
+- `generar`: la única que llama a OpenAI.
+- `revisar_prompt`: comprueba con código las reglas que sí se pueden comprobar.
+
+### Lo que se puede comprobar con código, se comprueba con código
+El generador tiene 5 reglas, pero un modelo no siempre las cumple. `revisar_prompt` vigila tres:
+- más de 400 palabras (`len(prompt.split())`);
+- nombres o correos de los casos de entrenamiento copiados (comparando con `normalizar_nombre`, así da igual que estén en mayúsculas o con otras tildes);
+- fechas concretas, con una **expresión regular** (`re`): `\b\d{1,2} de diciembre\b` encuentra "15 de diciembre"; `\b2026-\d{2}-\d{2}\b`, "2026-12-18". `\d` es un dígito, `{1,2}` "una o dos veces" y `\b` el borde de una palabra.
+
+No bloquea nada: solo avisa (en consola y en `decision.json`). Quien decide si un prompt se queda es la nota en validación.
+
+### Lo que el generador hace mal (y cómo se corrigió en parte)
+Primera ronda: el v2 tenía 450 palabras, gastaba 100 en **repetir la lista de campos del JSON** que venía en las instrucciones del generador, **copiaba** una instrucción que era para él ("Antes de escribir, compara…") y **se olvidaba de `ignorar`**, el único punto fuerte, así que el spam pasó a rechazarse.
+
+Cambios en `generador.txt`:
+- La lista de campos se queda en una frase, con "NO enumeres los campos".
+- La parte "cómo trabajar" lleva la etiqueta "esto es para ti: no lo copies".
+- Se pide un paso para **cada una de las cinco acciones** y que los puntos fuertes no empeoren.
+- `limpiar` quita un título "PROMPT NUEVO" si el modelo lo pone.
+
+Lección: **un modelo copia lo que tiene delante**. Lo que pones en las instrucciones como ejemplo o recordatorio acaba dentro de lo que escribe.
+
+Para comparar antes y después se llamó **solo al generador** dos veces con el mismo `analisis.json` guardado (1 llamada cada vez, en vez de 90). Mejoró, pero varía mucho entre llamadas: unas veces cumple todo y otras vuelve a pasarse de 400 palabras. gpt-5-nano es un modelo pequeño escribiendo instrucciones largas.
+
+### Aceptar o descartar: `se_acepta`
+`nota_nueva >= nota_mejor + config.MEJORA_MINIMA`. Se probaron los dos caminos:
+| Ejecución | v1 (ronda 0) | v2 | Resultado |
+|---|---|---|---|
+| `2026-12-07_17-29` | 18,3 | 27,9 | ✅ aceptado (+9,6) |
+| `2026-12-07_17-36` | 32,1 | 29,8 | ❌ descartado (−2,3) |
+
+En la segunda, el v2 ponía "pedir datos" como primer paso y casi todo acabó en `pedir_datos`: el filtro de validación hizo su trabajo y no lo dejó pasar.
+
+### El ruido: el mismo prompt no saca la misma nota
+El **v1, sin tocar nada**, sacó en validación 25,6, 18,3 y 32,1 en tres ejecuciones: **casi 14 puntos de diferencia**. El recepcionista no es determinista, y con 15 casos que valen 0 o casi 100, que cambie un caso mueve la media unos 6 puntos.
+
+Consecuencia: exigir **+2** es menos que el ruido. Un prompt igual de bueno puede "mejorar" +9 por suerte, y uno mejor puede salir descartado. Hay que decidirlo antes del bucle de la fase 5 (por ejemplo: evaluar cada prompt varias veces y promediar, subir la mejora mínima o reducir la aleatoriedad del recepcionista).
+
+### Guardar el progreso en procesos largos
+`ronda` crea la carpeta **al principio** (`evaluar` la crea al final): si el generador falla a los 10 minutos, la ronda 0 y el entreno ya están en disco. En `ronda_1/`, el entreno y el análisis son del prompt **de partida**, y `prompt.txt` y la validación son del **nuevo**. `decision.json` junta las notas, si se aceptó y los avisos.
+
+### Decisiones tras la fase 4B
+- **El ruido se deja como está**: cada prompt se evalúa una vez y se acepta con +2.
+- **El generador pasa a `gpt-5-mini`** (en `.env`, `.env.example`, el valor por defecto de `config.py` y la especificación). Es solo 1 llamada por ronda, así que apenas sube el coste. Con el mismo análisis, mini escribió prompts de ~400 palabras, con las cinco acciones en un orden razonable y sin copiar sus instrucciones.
+- **Límite duro de 500 palabras**, aunque se le pidan 400 (`config.PALABRAS_PEDIDAS`, `MAX_PALABRAS_PROMPT`, `INTENTOS_GENERADOR`):
+  - entre 400 y 500 → solo un aviso;
+  - más de 500 → se le pide otra versión, diciéndole cuántas palabras tenía la anterior (`mensaje_generador(..., palabras_anterior)`), hasta 3 veces;
+  - si ninguna cabe → `PromptLargoError`: el prompt se guarda para poder leerlo, pero se **descarta sin evaluarlo** (no tiene sentido gastar 30 llamadas en algo que no se puede aceptar). En `decision.json` queda `demasiado_largo: true`.
+
+  Pedir 400 y aceptar 500 deja **margen**: el modelo no cuenta palabras con exactitud, y descartar un prompt bueno por 404 palabras sería tirar dinero.
+
+  Se prueba sin API con **generadores falsos**, la misma idea que los jueces falsos de la fase 3: `generar(..., pedir=funcion_falsa)` devuelve textos largos o cortos escritos en el test.
+
+### Ronda con gpt-5-mini (`2026-12-07_17-50`)
+- v1: 31,9 en validación; v2: 31,7 → ❌ descartado (−0,2). El v2 tenía 404 palabras (solo aviso).
+- El prompt es bueno: está bien estructurado, cubre las cinco acciones, no copia casos y prohíbe inventar. Aun así, el recepcionista (gpt-5-nano con razonamiento `minimal`) sigue convirtiendo reservas completas en `pedir_datos`.
+- Lección: **un prompt mejor escrito no garantiza mejor nota**. Lo que cuenta es si el modelo que lo usa lo sigue. Por eso el filtro es la nota en validación y no lo bonito que parezca el prompt. Una sola ronda tampoco basta: el bucle de la fase 5 parte siempre del mejor y lo intenta varias veces.

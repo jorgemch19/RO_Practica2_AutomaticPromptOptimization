@@ -209,7 +209,7 @@ Se le entrega al generador:
 ---
 
 ## 9. Generador
-- Modelo: `gpt-5-nano`, razonamiento `high`.
+- Modelo: `gpt-5-mini`, razonamiento `high` (con nano, los prompts salían demasiado largos y copiaban sus instrucciones; es 1 llamada por ronda, así que apenas sube el coste).
 - Recibe: el **prompt actual (el mejor hasta ahora)** + el análisis de la sección 8.
 - Devuelve **solo el texto del prompt nuevo**.
 
@@ -217,7 +217,7 @@ Se le entrega al generador:
 1. Escribir un system prompt **profesional y bien estructurado**: rol, objetivo, cómo decidir cada acción (en orden), cómo rellenar los datos y cómo redactar la respuesta.
 2. **Reglas generales**, nunca casos concretos: prohibido copiar nombres, fechas o frases de los correos de ejemplo.
 3. **Cambios mínimos**: corregir los fallos más frecuentes conservando lo que ya funciona; no reescribir desde cero.
-4. **Máximo 400 palabras.**
+4. **Máximo 400 palabras** (lo que se le pide). Límite duro por código: **500**. Si se pasa, se le pide otra versión más corta (hasta 3 intentos); si ninguna baja de 500, el prompt se descarta sin evaluarlo.
 5. No incluir datos del hotel (habitaciones, ocupación, normas): ya llegan en cada mensaje.
 
 
@@ -259,7 +259,7 @@ Cada ronda **parte siempre del mejor**, no del último. Coste máximo: ~350 llam
 OPENAI_API_KEY=...
 MODELO_RECEPCIONISTA=gpt-5-nano
 MODELO_JUEZ=gpt-5-nano
-MODELO_GENERADOR=gpt-5-nano
+MODELO_GENERADOR=gpt-5-mini
 RAZONAMIENTO_RECEPCIONISTA=minimal
 RAZONAMIENTO_JUEZ=medium
 RAZONAMIENTO_GENERADOR=high

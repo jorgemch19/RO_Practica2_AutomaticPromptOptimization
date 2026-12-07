@@ -187,8 +187,11 @@ def _texto_ejemplo(numero, ejemplo):
     return "\n".join(lineas)
 
 
-def analisis_a_texto(analisis):
-    """Convierte el análisis en un informe de texto plano para el generador."""
+def analisis_a_texto(analisis, con_ejemplos=True):
+    """Convierte el análisis en un informe de texto plano para el generador.
+
+    Con con_ejemplos=False, solo el resumen (para mostrarlo en consola).
+    """
     lineas = [
         f"INFORME DE FALLOS EN {analisis['conjunto'].upper()} "
         f"({analisis['total_casos']} casos)",
@@ -211,6 +214,9 @@ def analisis_a_texto(analisis):
     if analisis["errores"]:
         lineas += ["", f"No se pudieron evaluar por un error de la API (no se analizan): "
                        f"{', '.join(analisis['errores'])}"]
+
+    if not con_ejemplos:
+        return "\n".join(lineas)
 
     for i, grupo in enumerate(analisis["fallos"], start=1):
         lineas += ["", "=" * 70, f"FALLO {i}: {grupo['descripcion']}", "=" * 70]

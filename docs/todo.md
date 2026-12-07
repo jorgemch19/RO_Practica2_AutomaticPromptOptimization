@@ -45,11 +45,13 @@
 - [x] `analizador.py`: media, fallos por tipo, puntos fuertes y ejemplos
 - [x] `main.py analizar <resultados_entreno.json>`: ver el informe sin gastar
 - [x] ✅ Probar (4A): `python analizador.py` en ✅ y `analizar` sobre `evaluar entreno` (32,7) cuadra con sus líneas
-- [ ] `prompts/generador.txt` con las 5 reglas
-- [ ] `generador.py`: `generar(prompt_actual, analisis)`
-- [ ] `main.py ronda`: v1 en validación → v1 en entreno → análisis → v2 → v2 en validación → aceptar/descartar
-- [ ] Guardar `ronda_0/` y `ronda_1/` (prompt, resultados, análisis)
-- [ ] ✅ Probar: `python main.py ronda` muestra el v2 y su nota; el v2 es profesional y sin casos concretos
+- [x] `prompts/generador.txt` con las 5 reglas
+- [x] `generador.py`: `generar(prompt_actual, analisis)` + `revisar_prompt` (avisos) + autocomprobación
+- [x] `main.py ronda`: v1 en validación → v1 en entreno → análisis → v2 → v2 en validación → aceptar/descartar
+- [x] Guardar `ronda_0/` y `ronda_1/` (prompt, resultados, análisis, `decision.json`)
+- [x] ✅ Probar: `python main.py ronda` dos veces (una ✅ aceptado +9,6 y otra ❌ descartado −2,3). El v2 es general y sin casos concretos, pero a veces pasa de 400 palabras (queda avisado)
+- [x] Decidido: el ruido de la nota se deja como está; generador con `gpt-5-mini`
+- [x] Límite duro de 500 palabras (se le piden 400): hasta 3 versiones; si ninguna cabe, se descarta sin evaluar
 
 ## Fase 5 · Bucle completo
 - [ ] `orquestador.py`: bucle desde el mejor, aceptar con ≥ +2

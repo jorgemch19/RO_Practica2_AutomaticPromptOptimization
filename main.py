@@ -6,6 +6,7 @@ Uso:
     python main.py evaluar validacion       nota del prompt v1 en validación
     python main.py evaluar entreno --prompt prompts/otro.txt
     python main.py analizar ejecuciones/<carpeta>/resultados_entreno.json
+    python main.py ronda                    una ronda de optimización (v1 → v2)
 """
 
 import argparse
@@ -20,6 +21,7 @@ import openai
 import analizador
 import config
 import evaluador
+import generador
 import llm
 import recepcionista
 import resultados
@@ -164,6 +166,99 @@ def comando_analizar(args):
     print(analizador.analisis_a_texto(analisis))
 
 
+def se_acepta(nota_nueva, nota_mejor):
+    """¿El prompt nuevo mejora lo bastante al mejor? (≥ +2 puntos, sección 10)"""
+    return nota_nueva >= nota_mejor + config.MEJORA_MINIMA
+
+
+def titulo(texto):
+    print(f"\n=== {texto} " + "=" * max(0, 60 - len(texto)))
+
+
+def evaluar_y_guardar(prompt, conjunto, carpeta):
+    """Evalúa un prompt en un conjunto, guarda los resultados y devuelve (resultados, media)."""
+    evaluados = evaluador.evaluar_conjunto(prompt, conjunto)
+    media = evaluador.nota_media(evaluados)
+    resultados.guardar_resultados(carpeta, conjunto, evaluados, media)
+    print(f"Media ({conjunto}): {media:.1f}")
+    return evaluados, media
+
+
+def comando_ronda(args):
+    ruta_prompt = Path(args.prompt) if args.prompt else recepcionista.PROMPT_V1
+    mejor = recepcionista.cargar_prompt(ruta_prompt)
+
+    # La carpeta se crea al principio: la ronda es larga y así lo que ya se ha
+    # hecho queda guardado aunque algo falle después.
+    carpeta = resultados.crear_carpeta_ejecucion()
+    print(f"Guardando en {carpeta.relative_to(config.RAIZ)}")
+
+    # Ronda 0: nota de referencia del prompt de partida.
+    titulo(f"Ronda 0 · '{ruta_prompt.name}' en validación")
+    ronda_0 = resultados.crear_carpeta_ronda(carpeta, 0)
+    resultados.guardar_prompt(ronda_0, mejor)
+    _, nota_mejor = evaluar_y_guardar(mejor, "validacion", ronda_0)
+
+    # Ronda 1: entreno → análisis → prompt nuevo → validación.
+    ronda_1 = resultados.crear_carpeta_ronda(carpeta, 1)
+    titulo("Ronda 1 · 1/3 · prompt de partida en entrenamiento")
+    entreno, nota_entreno = evaluar_y_guardar(mejor, "entreno", ronda_1)
+    analisis = analizador.analizar(entreno)
+    resultados.guardar_analisis(ronda_1, analisis)
+    print()
+    print(analizador.analisis_a_texto(analisis, con_ejemplos=False))
+
+    titulo(f"Ronda 1 · 2/3 · generador ({config.MODELO_GENERADOR}, "
+           f"razonamiento {config.RAZONAMIENTO_GENERADOR})")
+    print("Escribiendo el prompt nuevo (puede tardar un minuto)...")
+    demasiado_largo = False
+    try:
+        nuevo = generador.generar(mejor, analisis)
+    except generador.PromptLargoError as error:
+        # Se guarda igualmente para poder leerlo, pero no se evalúa.
+        nuevo, demasiado_largo = error.prompt, True
+    avisos = generador.revisar_prompt(nuevo)
+    resultados.guardar_prompt(ronda_1, nuevo)
+    print(f"\nPROMPT NUEVO ({generador.contar_palabras(nuevo)} palabras)")
+    print("-" * 70)
+    print(nuevo)
+    print("-" * 70)
+    for aviso in avisos:
+        print(f"⚠️  {aviso}")
+
+    if demasiado_largo:
+        print(f"\n❌ Ninguna versión baja de {config.MAX_PALABRAS_PROMPT} palabras: "
+              f"se descarta sin evaluarlo en validación.")
+        nota_nuevo, diferencia, aceptado = None, None, False
+    else:
+        titulo("Ronda 1 · 3/3 · prompt nuevo en validación")
+        _, nota_nuevo = evaluar_y_guardar(nuevo, "validacion", ronda_1)
+        aceptado = se_acepta(nota_nuevo, nota_mejor)
+        diferencia = round(nota_nuevo - nota_mejor, 2)
+
+    resultados.guardar_decision(ronda_1, {
+        "nota_entreno": nota_entreno,          # del prompt de partida
+        "nota_validacion_mejor": nota_mejor,   # del prompt de partida
+        "nota_validacion": nota_nuevo,         # del prompt nuevo (None si no se evaluó)
+        "diferencia": diferencia,
+        "aceptado": aceptado,
+        "demasiado_largo": demasiado_largo,
+        "avisos": avisos,
+    })
+
+    titulo("Resultado")
+    print(f"Ronda 0 ({ruta_prompt.stem})  validación: {nota_mejor:.1f}")
+    hueco = " " * (len(ruta_prompt.stem) + 2)
+    if demasiado_largo:
+        print(f"Ronda 1{hueco}  validación:   —   ❌ descartado "
+              f"(más de {config.MAX_PALABRAS_PROMPT} palabras)")
+    else:
+        veredicto = "✅ aceptado" if aceptado else "❌ descartado"
+        print(f"Ronda 1{hueco}  validación: {nota_nuevo:.1f}  "
+              f"{veredicto} ({diferencia:+.1f}; hace falta {config.MEJORA_MINIMA:+g})")
+    print(f"Guardado en {carpeta.relative_to(config.RAIZ)}")
+
+
 # --- Línea de comandos ----------------------------------------------------
 
 def crear_parser():
@@ -196,6 +291,13 @@ def crear_parser():
     p_analizar.add_argument("fichero", help="ruta a un resultados_entreno.json")
     p_analizar.set_defaults(funcion=comando_analizar)
 
+    p_ronda = subcomandos.add_parser(
+        "ronda", help="una ronda de optimización: genera un prompt nuevo y decide si se acepta"
+    )
+    p_ronda.add_argument("--prompt", metavar="FICHERO",
+                         help="prompt de partida (por defecto, el v1)")
+    p_ronda.set_defaults(funcion=comando_ronda)
+
     return parser
 
 
@@ -208,7 +310,7 @@ def main():
     try:
         args.funcion(args)
     except (llm.FaltaClaveError, CasoNoEncontradoError,
-            analizador.FugaDeDatosError) as error:
+            analizador.FugaDeDatosError, generador.GeneradorError) as error:
         print(f"❌ {error}")
         sys.exit(1)
     except FileNotFoundError as error:

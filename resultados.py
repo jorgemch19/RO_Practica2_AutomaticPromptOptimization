@@ -25,6 +25,13 @@ def crear_carpeta_ejecucion():
     return carpeta
 
 
+def crear_carpeta_ronda(carpeta, numero):
+    """Crea <carpeta>/ronda_<numero>/ y la devuelve (especificación, sección 12)."""
+    ronda = carpeta / f"ronda_{numero}"
+    ronda.mkdir(exist_ok=True)
+    return ronda
+
+
 def guardar_json(ruta, datos):
     """Escribe un JSON legible: con sangría y con las tildes tal cual."""
     with open(ruta, "w", encoding="utf-8") as fichero:
@@ -36,6 +43,20 @@ def guardar_resultados(carpeta, conjunto, resultados, nota_media):
     ruta = carpeta / f"resultados_{conjunto}.json"
     guardar_json(ruta, {"conjunto": conjunto, "nota_media": nota_media,
                         "casos": resultados})
+    return ruta
+
+
+def guardar_analisis(carpeta, analisis):
+    """Guarda analisis.json: el informe de fallos que recibió el generador."""
+    ruta = carpeta / "analisis.json"
+    guardar_json(ruta, analisis)
+    return ruta
+
+
+def guardar_decision(carpeta, decision):
+    """Guarda decision.json: notas, si se acepta el prompt y los avisos."""
+    ruta = carpeta / "decision.json"
+    guardar_json(ruta, decision)
     return ruta
 
 
