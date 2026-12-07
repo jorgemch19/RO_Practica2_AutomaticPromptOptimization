@@ -54,10 +54,12 @@
 - [x] Límite duro de 500 palabras (se le piden 400): hasta 3 versiones; si ninguna cabe, se descarta sin evaluar
 
 ## Fase 5 · Bucle completo
-- [ ] `orquestador.py`: bucle desde el mejor, aceptar con ≥ +2
-- [ ] Condiciones de parada: umbral 90, 3 rondas sin mejora, máximo 5 rondas
-- [ ] Carpeta por ronda y `historial.csv`
-- [ ] Test final, `resultados_test.json` y `prompt_final.txt`
+- [x] Decidido: si una ronda se descarta, se reutiliza el entreno del mejor (no se vuelve a evaluar)
+- [x] `orquestador.py`: bucle desde el mejor, aceptar con ≥ +2
+- [x] Condiciones de parada: umbral 90, 3 rondas sin mejora, máximo 5 rondas
+- [x] Carpeta por ronda y `historial.csv`
+- [x] Test final, `resultados_test.json` y `prompt_final.txt` (+ `resumen.json`)
+- [x] ✅ Probar (5A): `python orquestador.py` en ✅ (24 comprobaciones con evaluador y generador falsos, sin API)
 - [ ] Salida por consola con ✅/❌ y línea final
 - [ ] `python main.py` sin argumentos lanza el bucle
 - [ ] ✅ Probar: `python main.py` llega al final y deja todos los ficheros en `ejecuciones/`

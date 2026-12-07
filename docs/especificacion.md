@@ -250,6 +250,8 @@ nota_test = probar(mejor, test)
 ```
 Cada ronda **parte siempre del mejor**, no del último. Coste máximo: ~350 llamadas.
 
+**Cambio en la fase 5:** si una ronda se descarta, el mejor no cambia y sus resultados de entreno (y su análisis) se **reutilizan** en la ronda siguiente en lugar de volver a llamar a `probar(mejor, entreno)`. Así se ahorran unas 40 llamadas por cada ronda descartada. Si el v1 ya llega al umbral en la ronda 0, no se hace ninguna ronda.
+
 ---
 
 ## 11. Modelos y configuración

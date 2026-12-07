@@ -353,3 +353,51 @@ Consecuencia: exigir **+2** es menos que el ruido. Un prompt igual de bueno pued
 - v1: 31,9 en validación; v2: 31,7 → ❌ descartado (−0,2). El v2 tenía 404 palabras (solo aviso).
 - El prompt es bueno: está bien estructurado, cubre las cinco acciones, no copia casos y prohíbe inventar. Aun así, el recepcionista (gpt-5-nano con razonamiento `minimal`) sigue convirtiendo reservas completas en `pedir_datos`.
 - Lección: **un prompt mejor escrito no garantiza mejor nota**. Lo que cuenta es si el modelo que lo usa lo sigue. Por eso el filtro es la nota en validación y no lo bonito que parezca el prompt. Una sola ronda tampoco basta: el bucle de la fase 5 parte siempre del mejor y lo intenta varias veces.
+
+## Fase 5A · El bucle completo (`orquestador.py`), probado sin gastar
+
+### De una ronda a un bucle
+`main.py ronda` hacía una sola ronda. `orquestador.optimizar` la repite con un `while`. La condición para seguir no es un número fijo de vueltas, sino que `motivo_parada(...)` devuelva `None`. Se para en el primero de estos casos que se cumpla:
+1. **umbral alcanzado**: el mejor llega a 90 en validación;
+2. **3 rondas sin mejora**: tres rondas seguidas descartadas;
+3. **máximo de rondas**: se han hecho 5.
+
+Que `motivo_parada` sea una función aparte tiene dos ventajas: el bucle se lee como la especificación y la condición se puede probar sola. Si en la ronda 5 se cumplen dos condiciones a la vez, se informa la primera de la lista.
+
+Detalle: la condición también se mira **después de la ronda 0**. Si el v1 ya saca 90 o más, no se gasta nada en optimizar y se pasa directo a test.
+
+### Partir siempre del mejor
+Cada ronda mejora el **mejor** prompt hasta el momento, no el último que se generó. Un prompt descartado no deja rastro: la ronda siguiente parte de lo mismo que la anterior. Es una **búsqueda local voraz** (*greedy hill climbing*): solo se avanza si se sube.
+
+### Reutilizar el entreno (decisión de la fase 5)
+Si una ronda se descarta, el mejor no cambia, así que sus resultados de entreno siguen valiendo. Se guardan en una variable (`entreno`) y se pasan a la ronda siguiente. Cuando un prompt se acepta, la variable se vacía (`None`) y el nuevo mejor se evalúa.
+- **Ventaja:** unas 40 llamadas menos por ronda descartada.
+- **Inconveniente:** el generador recibe exactamente el mismo análisis, y solo cambia lo que escribe porque el propio generador es aleatorio.
+- Cada `ronda_N/` guarda su copia de `resultados_entreno.json` (así cada carpeta está completa), y `decision.json` dice de qué ronda viene (`entreno_reutilizado_de`).
+
+### Por qué el test se usa una sola vez y al final
+- **Entreno**: el generador ve sus fallos.
+- **Validación**: decide qué prompt se acepta. Por eso el mejor prompt está "elegido" para validación, y su nota ahí es algo optimista.
+- **Test**: ninguna decisión lo ha mirado, así que su nota es una medida honesta de cómo funciona el prompt con correos nuevos.
+
+Si se mirase el test durante el bucle, también acabaría influyendo en la elección y dejaría de ser una medida limpia.
+
+### Probar un bucle caro sin gastar: falsos con notas inventadas
+`optimizar` recibe `evaluar` y `generar` como parámetros, igual que `nota_caso(juez=...)` (fase 3) y `generar(pedir=...)` (fase 4). La autocomprobación (`python orquestador.py`) usa la clase `_Falsos`:
+- su `evaluar` devuelve la nota que se le haya dado a cada prompt (`[40, 50, 45, ...]`);
+- su `generar` devuelve "P1", "P2"... y puede fingir un prompt demasiado largo o un error;
+- además apunta cada llamada, y así se puede comprobar **desde qué prompt** se generó cada uno y **cuántas veces** se evaluó el entreno.
+
+Con eso se prueban las 3 paradas, el caso límite de +2 justos, el prompt largo, el fallo del generador y los ficheros guardados. Son 24 comprobaciones en un segundo y a coste cero, cuando un bucle real son cientos de llamadas.
+
+Dos herramientas de la biblioteca estándar ayudan:
+- `tempfile.TemporaryDirectory()` da una carpeta que se borra al acabar, para no ensuciar `ejecuciones/`;
+- `contextlib.redirect_stdout(io.StringIO())` "traga" lo que imprime el bucle para que no tape el resultado de las comprobaciones.
+
+### Guardar fila a fila: `historial.csv`
+`resultados.guardar_fila_historial` **añade** una fila al terminar cada ronda (abre el fichero en modo `"a"`, de *append*). Si el bucle se corta en la ronda 4, las rondas 0 a 3 ya están en el CSV.
+- El módulo `csv` escribe `None` como celda vacía. Pasa, por ejemplo, con la nota de un prompt que no llegó a evaluarse.
+- Hay que abrir el fichero con `newline=""`: si no, en Windows sale una línea en blanco entre fila y fila.
+
+### Un fallo del generador no tira el bucle
+Si el generador falla en una ronda (respuesta vacía o error de la API tras los reintentos), la ronda cuenta como **descartada** y el bucle sigue. La excepción son los errores **fatales** (sin clave, sin saldo, modelo inexistente: `evaluador._es_fatal`), que afectarían igual a todas las rondas, y en ese caso se para.

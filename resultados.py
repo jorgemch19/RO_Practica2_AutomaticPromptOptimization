@@ -4,10 +4,16 @@ Cada ejecución tiene su propia carpeta con la fecha y la hora, así nunca se
 pisa una ejecución anterior (especificación, sección 12).
 """
 
+import csv
 import json
 from datetime import datetime
 
 import config
+
+# Columnas de historial.csv. Las 4 primeras son las de la especificación
+# (sección 12); nota_mejor y entreno_reutilizado ayudan a leerlo y a la gráfica 1.
+COLUMNAS_HISTORIAL = ["ronda", "nota_entreno", "nota_validacion", "aceptado",
+                      "nota_mejor", "entreno_reutilizado"]
 
 
 def crear_carpeta_ejecucion():
@@ -60,8 +66,39 @@ def guardar_decision(carpeta, decision):
     return ruta
 
 
-def guardar_prompt(carpeta, prompt):
+def guardar_prompt(carpeta, prompt, nombre="prompt.txt"):
     """Guarda prompt.txt: el prompt con el que se sacaron esas notas."""
-    ruta = carpeta / "prompt.txt"
+    ruta = carpeta / nombre
     ruta.write_text(prompt + "\n", encoding="utf-8")
+    return ruta
+
+
+def guardar_prompt_final(carpeta, prompt):
+    """Guarda prompt_final.txt: el mejor prompt del bucle."""
+    return guardar_prompt(carpeta, prompt, "prompt_final.txt")
+
+
+def guardar_resumen(carpeta, resumen):
+    """Guarda resumen.json: motivo de parada, mejor ronda y nota de test."""
+    ruta = carpeta / "resumen.json"
+    guardar_json(ruta, resumen)
+    return ruta
+
+
+def guardar_fila_historial(carpeta, fila):
+    """Añade una fila a historial.csv (y la cabecera, si el fichero es nuevo).
+
+    Se escribe fila a fila, al terminar cada ronda: si el bucle se corta a
+    la mitad, lo que ya se ha hecho queda en disco. Un None se escribe como
+    celda vacía (p. ej. la nota de validación de un prompt que no se evaluó).
+    """
+    ruta = carpeta / "historial.csv"
+    nuevo = not ruta.exists()
+    # newline="": el módulo csv pone él mismo los saltos de línea; sin esto,
+    # en Windows saldría una línea en blanco entre fila y fila.
+    with open(ruta, "a", encoding="utf-8", newline="") as fichero:
+        escritor = csv.DictWriter(fichero, fieldnames=COLUMNAS_HISTORIAL)
+        if nuevo:
+            escritor.writeheader()
+        escritor.writerow({columna: fila.get(columna) for columna in COLUMNAS_HISTORIAL})
     return ruta
