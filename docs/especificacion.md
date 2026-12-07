@@ -1,10 +1,5 @@
 # Especificación · Práctica 2: recepcionista de hotel que optimiza su propio prompt
 
-> Versión 1 (prueba de concepto). Esta especificación **sustituye** a `arquitectura.md` donde se contradigan.
-> Objetivo: demostrar que un bucle automático mejora el system prompt de un recepcionista con IA. No tiene que ser grande, solo funcionar.
-
----
-
 ## 1. Qué hace el programa
 
 1. Carga los **casos de prueba**: correos que recibe un pequeño hotel, cada uno con su **respuesta ideal**.
