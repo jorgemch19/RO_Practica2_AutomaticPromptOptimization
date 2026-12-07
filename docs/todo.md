@@ -42,7 +42,9 @@
 - [x] ✅ Probar: `evaluar validacion` con nota completa (25,6); revisadas las 3 explicaciones (V02, V10, V12)
 
 ## Fase 4 · Una ronda de optimización
-- [ ] `analizador.py`: media, fallos por tipo, puntos fuertes y ejemplos
+- [x] `analizador.py`: media, fallos por tipo, puntos fuertes y ejemplos
+- [x] `main.py analizar <resultados_entreno.json>`: ver el informe sin gastar
+- [x] ✅ Probar (4A): `python analizador.py` en ✅ y `analizar` sobre `evaluar entreno` (32,7) cuadra con sus líneas
 - [ ] `prompts/generador.txt` con las 5 reglas
 - [ ] `generador.py`: `generar(prompt_actual, analisis)`
 - [ ] `main.py ronda`: v1 en validación → v1 en entreno → análisis → v2 → v2 en validación → aceptar/descartar

@@ -5,6 +5,7 @@ Uso:
     python main.py responder E01            el recepcionista contesta el caso E01 (y el juez lo puntúa)
     python main.py evaluar validacion       nota del prompt v1 en validación
     python main.py evaluar entreno --prompt prompts/otro.txt
+    python main.py analizar ejecuciones/<carpeta>/resultados_entreno.json
 """
 
 import argparse
@@ -16,6 +17,7 @@ from pathlib import Path
 
 import openai
 
+import analizador
 import config
 import evaluador
 import llm
@@ -154,6 +156,14 @@ def comando_evaluar(args):
     print(f"Guardado en {carpeta.relative_to(config.RAIZ)}")
 
 
+def comando_analizar(args):
+    """Muestra el informe que recibiría el generador (sin llamar a la API)."""
+    with open(args.fichero, encoding="utf-8") as fichero:
+        guardado = json.load(fichero)
+    analisis = analizador.analizar(guardado["casos"])
+    print(analizador.analisis_a_texto(analisis))
+
+
 # --- Línea de comandos ----------------------------------------------------
 
 def crear_parser():
@@ -180,6 +190,12 @@ def crear_parser():
                            help="fichero con el system prompt (por defecto, el v1)")
     p_evaluar.set_defaults(funcion=comando_evaluar)
 
+    p_analizar = subcomandos.add_parser(
+        "analizar", help="informe de fallos de un resultados_entreno.json guardado (sin API)"
+    )
+    p_analizar.add_argument("fichero", help="ruta a un resultados_entreno.json")
+    p_analizar.set_defaults(funcion=comando_analizar)
+
     return parser
 
 
@@ -191,7 +207,8 @@ def main():
     args = crear_parser().parse_args()
     try:
         args.funcion(args)
-    except (llm.FaltaClaveError, CasoNoEncontradoError) as error:
+    except (llm.FaltaClaveError, CasoNoEncontradoError,
+            analizador.FugaDeDatosError) as error:
         print(f"❌ {error}")
         sys.exit(1)
     except FileNotFoundError as error:

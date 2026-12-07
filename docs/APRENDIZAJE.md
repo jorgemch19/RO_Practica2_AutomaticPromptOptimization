@@ -249,3 +249,42 @@ Se trata igual que si falla el recepcionista (nota 0, tipo `error`), pero el men
 - **El juez es duro pero acierta.** Se revisaron a mano sus 3 explicaciones y las 3 eran correctas: V02 dice que hay individual libre cuando no la hay (y ofrece desayuno); V10 ofrece una individual que cruza las noches completas; V12 dice que hoy no hay sitio, cuando lo que falla es la antelación.
 - Una sola frase falsa cuesta los 25 puntos de respuesta. Es lo que pide la especificación: un recepcionista que promete cosas falsas es peor que uno que se queda corto.
 - Con un prompt tan mínimo, el modelo **rellena huecos inventando**: servicios, disponibilidad, motivos. Es otro patrón que el generador tendrá que corregir ("no afirmes nada que no esté en los datos del hotel").
+---
+
+## Fase 4A · El analizador: de resultados a un informe para el generador
+
+### Qué es la optimización automática de prompts (APO)
+Un modelo (el **generador**) mejora el prompt de otro (el recepcionista) a partir de sus errores. Es un bucle parecido a entrenar una red: probar → medir el error → corregir → volver a probar. La diferencia es que aquí no se ajustan números, se **reescribe texto**. El analizador es la parte de "medir el error": convierte 20 resultados sueltos en un informe que el generador pueda leer y usar.
+
+### Agrupar los fallos: la "señal" que guía la mejora
+20 líneas sueltas dicen poco. Agrupadas dicen qué arreglar primero:
+- `accion_incorrecta` se agrupa por el cambio (`reservar→pedir_datos`): cada cambio es un error de razonamiento distinto.
+- `datos_incorrectos` por acción y campos (`pedir_datos: faltan`).
+- `dato_inventado` y `respuesta_incompleta` solo por tipo: su detalle ("2/3 puntos") cambia en cada caso y separaría fallos que son el mismo.
+
+Se ordenan de más a menos frecuentes (si empatan, primero el más grave, con `GRAVEDAD`), así el generador corrige primero lo que más puntos cuesta. Es como un **gradiente en texto**: no dice la solución, pero sí hacia dónde moverse.
+
+### Ejemplos concretos, pero pocos
+De cada grupo van **como máximo 3 ejemplos** con el correo, el JSON del modelo, el ideal y lo que dice el juez. Con un ejemplo el generador entiende el error mucho mejor que con una etiqueta; con todos, el informe sería enorme y le tentaría copiar casos concretos (la regla 2 se lo prohíbe). Los resultados solo guardan el `id`: el correo y el ideal se buscan en `casos/entreno.json` con un diccionario `{id: caso}`.
+
+### Puntos fuertes
+Acciones en las que **todos** los casos salen `ok` (con el v1, solo `ignorar`). Se le dicen al generador para que no las estropee al cambiar el prompt (regla 3: cambios mínimos).
+
+### Los errores de la API no son culpa del prompt
+Un caso con tipo `error` (la API falló incluso tras los reintentos) se cuenta aparte y no se usa como ejemplo: el generador intentaría "arreglar" algo que no tiene que ver con el prompt. Sí cuenta en la nota media (vale 0), igual que en `evaluar`, para que las dos notas coincidan.
+
+### Salvaguarda contra la fuga de datos (*data leakage*)
+Si al generador le llegara un caso de validación, podría escribir un prompt que acierta **ese** caso concreto, y la nota de validación dejaría de medir si el prompt generaliza: sería como estudiar con las preguntas del examen. Por eso `analizar` comprueba que **todos** los ids son de entrenamiento y, si no, lanza `FugaDeDatosError`. Probado: `main.py analizar` sobre un `resultados_validacion.json` se niega.
+
+Es la misma idea que en *machine learning*:
+- **entrenamiento**: de aquí aprende (el generador ve sus fallos);
+- **validación**: decide qué prompt se queda (nunca se ve);
+- **test**: nota final, una sola vez, con el mejor prompt.
+
+### Un comando para ver el informe sin gastar
+`main.py analizar <resultados_entreno.json>` lee una evaluación ya guardada y muestra el informe. Así se puede revisar qué recibirá el generador antes de gastar una llamada en él.
+
+### El v1 en entrenamiento: 32,7
+- 11 `accion_incorrecta`, 4 `datos_incorrectos`, 1 `dato_inventado`, 1 `respuesta_incompleta` y 3 `ok`.
+- Los dos grupos más grandes: **reserva completa → pide datos** (E01, E02, E06) y **reserva completa → rechaza** (E03, E04, E05). En E01 el modelo tiene todos los datos y aun así pone en `faltan` los cuatro campos: no sabe qué significa "faltar".
+- El informe ocupa unas 800 líneas (~4.300 palabras): cabe de sobra en lo que puede leer el generador.
