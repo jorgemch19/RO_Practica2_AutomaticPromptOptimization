@@ -105,38 +105,32 @@ def comando_responder(args):
 
 
 def mostrar_nota_con_juez(caso, salida):
-    """Llama al juez (si hace falta) e imprime su veredicto y la nota del caso."""
+    """Puntúa el caso con `nota_caso` (código + juez) e imprime el veredicto."""
     ideal = caso["ideal"]
-    codigo = evaluador.nota_codigo(salida, ideal)
-
-    if salida["accion"] != ideal["accion"]:
-        print("\nSin juez: la acción es incorrecta, el caso vale 0.")
-        return
-    if not evaluador.necesita_juez(salida, ideal):
-        respuesta = evaluador.PUNTOS_RESPUESTA
-        print("\nSin juez: en `ignorar` no se contesta, la respuesta vale 25 directos.")
-    else:
+    if evaluador.necesita_juez(salida, ideal):
         print(f"\nLlamando al juez ({config.MODELO_JUEZ}, "
-              f"razonamiento {config.RAZONAMIENTO_JUEZ})...\n")
-        veredicto = evaluador.llamar_juez(caso, salida)
-        respuesta, tipo, detalle = evaluador.nota_respuesta(
-            veredicto, len(ideal["debe_mencionar"]))
+              f"razonamiento {config.RAZONAMIENTO_JUEZ})...")
+    elif salida["accion"] != ideal["accion"]:
+        print("\nSin juez: la acción es incorrecta, el caso vale 0.")
+    else:
+        print("\nSin juez: en `ignorar` no se contesta, la respuesta vale 25 directos.")
 
-        print("VEREDICTO DEL JUEZ")
+    r = evaluador.nota_caso(caso, salida)
+
+    veredicto = r["juez"]
+    if veredicto:
+        print("\nVEREDICTO DEL JUEZ")
         print("------------------")
         for punto in veredicto["puntos"]:
             print(f"{'✅' if punto['cumplido'] else '❌'} {punto['punto']}")
         print(f"{'❌ Inventa algo' if veredicto['inventa'] else '✅ No inventa nada'}")
         if veredicto["explicacion"]:
             print(f"Explicación: {veredicto['explicacion']}")
-        print(f"Respuesta: {tipo}" + (f" ({detalle})" if detalle else ""))
 
-    nota = codigo["nota_accion"] + codigo["nota_datos"] + respuesta
-    print(f"\nNota del caso: {nota:.1f} = acción {codigo['nota_accion']:g} "
-          f"+ datos {codigo['nota_datos']:g} + respuesta {respuesta:.2f}")
-    if codigo["tipo_fallo"] != "ok":
-        print(f"Datos: {codigo['tipo_fallo']} ({codigo['detalle']})")
-
+    print(f"\nNota del caso: {r['nota']:.1f} = acción {r['nota_accion']:g} "
+          f"+ datos {r['nota_datos']:g} + respuesta {r['nota_respuesta']:g}")
+    print(f"Tipo de fallo: {evaluador.ICONOS[r['tipo_fallo']]} {r['tipo_fallo']}"
+          + (f" ({r['detalle']})" if r["detalle"] else ""))
 
 def comando_evaluar(args):
     ruta_prompt = Path(args.prompt) if args.prompt else recepcionista.PROMPT_V1
@@ -144,7 +138,8 @@ def comando_evaluar(args):
 
     print(f"Evaluando '{ruta_prompt.name}' en {args.conjunto} con "
           f"{config.MODELO_RECEPCIONISTA} (razonamiento "
-          f"{config.RAZONAMIENTO_RECEPCIONISTA})...\n")
+          f"{config.RAZONAMIENTO_RECEPCIONISTA}) y juez {config.MODELO_JUEZ} "
+          f"(razonamiento {config.RAZONAMIENTO_JUEZ})...\n")
     evaluados = evaluador.evaluar_conjunto(prompt, args.conjunto)
     media = evaluador.nota_media(evaluados)
 
@@ -155,8 +150,7 @@ def comando_evaluar(args):
 
     por_tipo = Counter(r["tipo_fallo"] for r in evaluados)
     print("\n" + " · ".join(f"{tipo}: {n}" for tipo, n in por_tipo.most_common()))
-    print(f"Media ({args.conjunto}): {media:.1f}   "
-          f"(respuesta: {evaluador.PUNTOS_RESPUESTA} provisionales hasta la fase 3)")
+    print(f"Media ({args.conjunto}): {media:.1f}")
     print(f"Guardado en {carpeta.relative_to(config.RAIZ)}")
 
 

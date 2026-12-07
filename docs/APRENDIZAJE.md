@@ -214,3 +214,38 @@ La respuesta del recepcionista va entre `<<<` y `>>>`, y `juez.txt` dice que lo 
 
 ### Nombres que chocan
 La función se llama `nota_respuesta` y `_resultado` ya tenía un parámetro con ese mismo nombre. Dentro de `_resultado`, el parámetro "taparía" a la función. Se renombró el parámetro a `nota_respuesta_` (igual que ya se hacía con `nota_datos_`).
+
+---
+
+## Fase 3B · Nota completa en un conjunto entero
+
+### `nota_caso`: código + juez
+`nota_codigo` ya no regala los 25 de respuesta: devuelve solo acción + datos (máximo 75). La nota completa la da `nota_caso(caso, salida)`:
+1. Calcula la parte de código. Si la acción es incorrecta, se queda ahí: el caso vale 0 y **no se gasta** una llamada al juez.
+2. Si es `ignorar`, suma 25 sin juez.
+3. Si no, llama al juez y suma `nota_respuesta(veredicto, total)`.
+
+`responder` y `evaluar` usan las dos `nota_caso`: la misma lógica en un solo sitio.
+
+### Un solo tipo de fallo por caso: el más grave
+Un caso puede tener a la vez una fecha mal y una respuesta que se inventa algo. Se guarda un solo `tipo_fallo`, el primero de la lista `GRAVEDAD`:
+`accion_incorrecta` > `datos_incorrectos` > `dato_inventado` > `respuesta_incompleta` > `ok`.
+`GRAVEDAD.index(tipo)` da la posición de cada tipo en la lista: cuanto más pequeña, más grave. El veredicto del juez se guarda **siempre** en el campo `juez`, aunque gane `datos_incorrectos`, para que el análisis de la fase 4 tenga toda la información.
+
+### Pasar una función como parámetro (inyección de dependencias)
+`nota_caso(caso, salida, juez=llamar_juez)`: el juez es un **parámetro**. En el programa se usa el de verdad (el valor por defecto). En `python evaluador.py` se le pasan **jueces falsos** escritos en el propio test:
+- `juez_perfecto`: da todos los puntos por cumplidos. Con él, las pruebas de la fase 2 siguen esperando 100, 94,17, 82,5…
+- `juez_que_inventa`, `juez_que_falla_uno`: para probar la combinación con los fallos de datos.
+- `juez_espia`: apunta en una lista cada vez que le llaman. Así se comprueba que **no** se llama al juez en `ignorar` ni con la acción incorrecta.
+
+En Python las funciones son valores como cualquier otro: se pueden guardar en una variable o pasar a otra función. Esto permite probar toda la lógica sin gastar nada en la API.
+
+### Si falla el juez
+Se trata igual que si falla el recepcionista (nota 0, tipo `error`), pero el mensaje dice quién falló (`juez: ...` o `recepcionista: ...`) y se conserva la `salida` del modelo. El truco: `salida = None` antes del `try`. Si al llegar al `except` ya no es `None`, el recepcionista contestó y el que falló fue el juez.
+
+### Primera nota completa del v1 en validación: 25,6
+(En la fase 2 era 26,7 con los 25 de respuesta regalados; las respuestas varían algo entre ejecuciones.)
+- 10 `accion_incorrecta`, 2 `datos_incorrectos`, 2 `dato_inventado` y 1 `ok` (el spam).
+- **El juez es duro pero acierta.** Se revisaron a mano sus 3 explicaciones y las 3 eran correctas: V02 dice que hay individual libre cuando no la hay (y ofrece desayuno); V10 ofrece una individual que cruza las noches completas; V12 dice que hoy no hay sitio, cuando lo que falla es la antelación.
+- Una sola frase falsa cuesta los 25 puntos de respuesta. Es lo que pide la especificación: un recepcionista que promete cosas falsas es peor que uno que se queda corto.
+- Con un prompt tan mínimo, el modelo **rellena huecos inventando**: servicios, disponibilidad, motivos. Es otro patrón que el generador tendrá que corregir ("no afirmes nada que no esté en los datos del hotel").
