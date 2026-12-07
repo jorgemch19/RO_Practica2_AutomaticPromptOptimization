@@ -3,14 +3,14 @@
 > Marca cada casilla cambiando `[ ]` por `[x]`. El detalle de cada tarea está en `plan.md`.
 
 ## Fase 1 · Un correo → un JSON (versión mínima que funciona)
-- [ ] Crear la carpeta del proyecto y el entorno virtual
-- [ ] `requirements.txt` (openai, python-dotenv, pandas, matplotlib) e instalarlo
-- [ ] `.env` con la clave y los modelos/razonamiento de cada papel
-- [ ] `.gitignore` con `.env` y `ejecuciones/`
-- [ ] `config.py`: leer `.env` y parámetros del bucle
-- [ ] `llm.py`: función `llamar()` básica
-- [ ] `main.py ping` (comprobar que la clave funciona)
-- [ ] Copiar la carpeta `casos/` al proyecto
+- [x] Crear la carpeta del proyecto y el entorno virtual
+- [x] `requirements.txt` (openai, python-dotenv, pandas, matplotlib) e instalarlo
+- [x] `.env` con la clave y los modelos/razonamiento de cada papel *(falta pegar la clave)*
+- [x] `.gitignore` con `.env` y `ejecuciones/`
+- [x] `config.py`: leer `.env` y parámetros del bucle
+- [x] `llm.py`: función `llamar()` básica
+- [ ] `main.py ping` (comprobar que la clave funciona) *(código hecho; falta probarlo con la clave real)*
+- [x] Copiar la carpeta `casos/` al proyecto
 - [ ] `hotel.py`: construir el mensaje de usuario a partir de un caso
 - [ ] `esquemas.py`: JSON Schema formal de la salida del recepcionista
 - [ ] `llm.py`: structured outputs (`strict: true`)
