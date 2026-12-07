@@ -17,5 +17,6 @@ Después, abre `.env` y pega tu clave de OpenAI en `OPENAI_API_KEY=`.
 | Comando | Qué hace |
 |---|---|
 | `python main.py ping` | Comprueba que la clave funciona y que la API responde |
+| `python main.py responder E01` | El recepcionista (prompt v1) contesta un caso; muestra el correo, su JSON junto al ideal y su respuesta. Sirve cualquier id de `casos/` (E.., V.., T..) |
 
 (se irá completando en cada fase)

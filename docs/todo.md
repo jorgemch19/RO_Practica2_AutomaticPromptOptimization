@@ -5,20 +5,20 @@
 ## Fase 1 · Un correo → un JSON (versión mínima que funciona)
 - [x] Crear la carpeta del proyecto y el entorno virtual
 - [x] `requirements.txt` (openai, python-dotenv, pandas, matplotlib) e instalarlo
-- [x] `.env` con la clave y los modelos/razonamiento de cada papel *(falta pegar la clave)*
+- [x] `.env` con la clave y los modelos/razonamiento de cada papel
 - [x] `.gitignore` con `.env` y `ejecuciones/`
 - [x] `config.py`: leer `.env` y parámetros del bucle
 - [x] `llm.py`: función `llamar()` básica
-- [ ] `main.py ping` (comprobar que la clave funciona) *(código hecho; falta probarlo con la clave real)*
+- [x] `main.py ping` (comprobar que la clave funciona)
 - [x] Copiar la carpeta `casos/` al proyecto
-- [ ] `hotel.py`: construir el mensaje de usuario a partir de un caso
-- [ ] `esquemas.py`: JSON Schema formal de la salida del recepcionista
-- [ ] `llm.py`: structured outputs (`strict: true`)
-- [ ] `llm.py`: reintentos con espera creciente ante 429/5xx (máx. 5)
-- [ ] `prompts/recepcionista_v1.txt`
-- [ ] `recepcionista.py`: `responder(prompt, caso)`
-- [ ] `main.py responder <id>`: correo, JSON del modelo y JSON ideal
-- [ ] ✅ Probar: `responder E01`, `E15` y `E19` devuelven un JSON válido
+- [x] `hotel.py`: construir el mensaje de usuario a partir de un caso
+- [x] `esquemas.py`: JSON Schema formal de la salida del recepcionista
+- [x] `llm.py`: structured outputs (`strict: true`)
+- [x] `llm.py`: reintentos con espera creciente ante 429/5xx (máx. 5)
+- [x] `prompts/recepcionista_v1.txt`
+- [x] `recepcionista.py`: `responder(prompt, caso)`
+- [x] `main.py responder <id>`: correo, JSON del modelo y JSON ideal
+- [x] ✅ Probar: `responder E01`, `E15` y `E19` devuelven un JSON válido
 
 ## Fase 2 · Evaluación por código
 - [ ] `evaluador.py`: acción incorrecta → 0

@@ -33,7 +33,7 @@ Los demás módulos hacen `import config` y usan `config.MODELO_JUEZ`, `config.U
 
 La respuesta llega en `respuesta.choices[0].message.content`.
 
-El cliente se crea **una sola vez** (variable `_cliente`) y se reutiliza. La guía baja inicial (`_`) indica "uso interno de este módulo".
+El cliente se crea **una sola vez** (variable `_cliente`) y se reutiliza. El guion bajo inicial (`_`) indica "uso interno de este módulo".
 
 ### Errores propios y mensajes claros
 `FaltaClaveError` es una excepción nuestra. `llm.py` la lanza si no hay clave, y `main.py` la captura con `try/except` para mostrar un mensaje en una línea en lugar de una traza larga. Hacemos lo mismo con `openai.AuthenticationError`, el error que da OpenAI cuando la clave no es válida (código HTTP 401).
@@ -43,3 +43,50 @@ El cliente se crea **una sola vez** (variable `_cliente`) y se reutiliza. La gu�
 
 ### UTF-8 en la consola de Windows
 `sys.stdout.reconfigure(encoding="utf-8")` obliga a escribir en UTF-8, para que tildes, eñes y emojis (✅ ❌) no salgan rotos en la terminal de Windows.
+
+---
+
+## Fase 1B · El recepcionista contesta un correo
+
+### Mensaje de usuario fijo (`hotel.py`)
+Los datos del hotel (habitaciones, normas, ocupación y la fecha de hoy) van en el mensaje **user**, no en el **system**. El system prompt es lo que el optimizador reescribirá. Si las normas estuvieran ahí, podría cambiarlas o borrarlas y "hacer trampa". Así, las reglas del juego quedan fuera de su alcance.
+
+### JSON Schema (`esquemas.py`)
+Es un estándar para describir **qué forma debe tener un JSON**: qué campos tiene, de qué tipo es cada uno y qué valores admite. Algunas piezas que usamos:
+- `"type": "object"` + `"properties"`: un objeto con esos campos.
+- `"enum": [...]`: solo se admiten esos valores. Por ejemplo, `accion` solo puede ser una de las 5 acciones.
+- `"type": ["string", "null"]`: puede ser un texto o `null` (vacío). Si además tiene `enum`, hay que incluir `None` en la lista. En Python se escribe `None`; al convertirlo a JSON se convierte en `null`.
+- `"type": "array"` + `"items"`: una lista. Por ejemplo, `faltan` es una lista cuyos elementos solo pueden ser `entrada`, `salida`, `personas` o `nombre`.
+- `"required"`: los campos obligatorios.
+- `"additionalProperties": false`: no se admiten campos que no estén en el esquema.
+- `"description"`: una pista para el modelo, como el formato AAAA-MM-DD de las fechas.
+
+### Structured outputs con `strict: true`
+Normalmente un LLM devuelve texto libre, y pedirle "responde en JSON" no garantiza nada: puede olvidarse una coma, cambiar el nombre de un campo o añadir una frase antes. Con `response_format={"type": "json_schema", "json_schema": {...,"strict": True}}`, la API **restringe la generación**: el modelo solo puede escribir lo que encaja en el esquema.
+- Ventaja: los errores del modelo serán siempre de **contenido** (acción o datos equivocados), nunca de **formato**. El evaluador de la fase 2 no tendrá que preocuparse de JSON roto.
+- Precio: el modo estricto exige que **todos** los campos estén en `required` y que haya `additionalProperties: false`. Por eso los campos que no aplican se declaran con `null` permitido.
+- `json.loads(texto)` convierte el texto JSON en un `dict` de Python.
+
+En las pruebas se ve el efecto: en E19 (spam) el modelo se equivoca de acción (`pedir_datos` en lugar de `ignorar`), pero el JSON tiene exactamente la forma del esquema.
+
+### Reintentos con espera exponencial (*exponential backoff*)
+Algunas llamadas fallan por causas pasajeras, y merece la pena reintentarlas:
+- **429** (*Rate limit*): estás haciendo demasiadas peticiones por minuto.
+- **5xx**: fallo del servidor de OpenAI.
+- Errores de red o tiempo agotado.
+
+Reintentar al instante suele empeorar el problema. Por eso se espera cada vez el doble: 1, 2, 4, 8 y 16 segundos (`2 ** intento`), con 5 reintentos como máximo. Otros errores, como una clave mala (401) o una petición mal formada (400), **no** se reintentan, porque esperar no los arregla. Tampoco el 429 de `insufficient_quota`, que significa "sin saldo".
+
+### Por qué `max_retries=0` en el cliente
+La librería `openai` ya reintenta 2 veces por su cuenta. Si se suman sus reintentos y los nuestros, cada fallo podría acabar en 3 × 6 = 18 intentos. Con `max_retries=0` solo actúan los nuestros, que podemos ver (se imprime un aviso) y controlar.
+
+### `finish_reason` y `refusal`
+Aunque la llamada funcione, el modelo puede no devolver contenido: puede negarse a responder (`refusal`) o quedarse sin espacio (`finish_reason="length"`). `llm.py` lo comprueba y da un error claro en lugar de intentar leer un JSON que no existe.
+
+### Lo que hace el prompt v1 (punto de partida)
+Con el prompt mínimo de dos líneas, en las pruebas:
+- **E01** (reserva correcta): hace `pedir_datos` cuando tenía todos los datos, y además **se inventa** que las dobles están ocupadas del 8 al 11.
+- **E15** (para esta noche): acierta `rechazar` / `sin_antelacion`.
+- **E19** (spam SEO): contesta como si fuera una reserva en lugar de ignorarlo.
+
+Es normal: el v1 es mínimo a propósito. Estos fallos son los que el bucle de optimización tendrá que corregir.
