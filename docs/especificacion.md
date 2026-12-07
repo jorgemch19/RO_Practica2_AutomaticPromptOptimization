@@ -116,7 +116,7 @@ Se impone con **structured outputs** (`response_format` con `json_schema` y `str
 
 ## 5. Reglas con las que se construyen las respuestas ideales
 
-Son la "verdad" del sistema. **No se le dan al modelo**: las normas del hotel (2.2) sí las ve, pero las convenciones de abajo las tiene que **descubrir el optimizador a partir de los fallos**. Están implementadas en `casos/generar_casos.py`.
+Son la "verdad" del sistema. **No se le dan al modelo**: las normas del hotel (2.2) sí las ve, pero las convenciones de abajo las tiene que **descubrir el optimizador a partir de los fallos**. Los casos de `casos/` ya están construidos siguiendo estas reglas.
 
 **Orden de decisión** (se aplica la primera que encaje):
 1. Spam o publicidad → `ignorar`.
@@ -316,7 +316,7 @@ recepcionista-hotel-apo/
 ├── orquestador.py     # bucle y condiciones de parada
 ├── graficas.py        # las 3 gráficas
 ├── prompts/           # recepcionista_v1.txt · juez.txt · generador.txt
-├── casos/             # entreno.json · validacion.json · test.json · generar_casos.py
+├── casos/             # entreno.json · validacion.json · test.json
 └── ejecuciones/       # se crea al ejecutar
 ```
 Dependencias: `openai`, `python-dotenv`, `pandas`, `matplotlib`.
