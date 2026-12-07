@@ -1,22 +1,26 @@
 """Punto de entrada del programa.
 
 Uso:
-    python main.py ping             comprueba que la clave de API funciona
-    python main.py responder E01    el recepcionista contesta el caso E01
+    python main.py ping                     comprueba que la clave de API funciona
+    python main.py responder E01            el recepcionista contesta el caso E01
+    python main.py evaluar validacion       nota del prompt v1 en validación
+    python main.py evaluar entreno --prompt prompts/otro.txt
 """
 
 import argparse
 import json
 import sys
+from collections import Counter
 from itertools import zip_longest
+from pathlib import Path
 
 import openai
 
 import config
+import evaluador
 import llm
 import recepcionista
-
-CONJUNTOS = ["entreno", "validacion", "test"]
+import resultados
 
 
 class CasoNoEncontradoError(LookupError):
@@ -28,12 +32,10 @@ class CasoNoEncontradoError(LookupError):
 def buscar_caso(id_caso):
     """Busca un caso por su id (p. ej. "E01") en los tres ficheros de casos/."""
     id_caso = id_caso.upper()
-    for conjunto in CONJUNTOS:
-        ruta = config.CARPETA_CASOS / f"{conjunto}.json"
-        with open(ruta, encoding="utf-8") as fichero:
-            for caso in json.load(fichero):
-                if caso["id"] == id_caso:
-                    return caso
+    for conjunto in evaluador.CONJUNTOS:
+        for caso in evaluador.cargar_conjunto(conjunto):
+            if caso["id"] == id_caso:
+                return caso
     raise CasoNoEncontradoError(f"No hay ningún caso con id '{id_caso}' en casos/")
 
 
@@ -100,6 +102,28 @@ def comando_responder(args):
     print(f"\nAcción: modelo={salida['accion']} · ideal={ideal['accion']} {acierto}")
 
 
+def comando_evaluar(args):
+    ruta_prompt = Path(args.prompt) if args.prompt else recepcionista.PROMPT_V1
+    prompt = recepcionista.cargar_prompt(ruta_prompt)
+
+    print(f"Evaluando '{ruta_prompt.name}' en {args.conjunto} con "
+          f"{config.MODELO_RECEPCIONISTA} (razonamiento "
+          f"{config.RAZONAMIENTO_RECEPCIONISTA})...\n")
+    evaluados = evaluador.evaluar_conjunto(prompt, args.conjunto)
+    media = evaluador.nota_media(evaluados)
+
+    # La carpeta se crea al final: si algo falla antes, no quedan carpetas vacías.
+    carpeta = resultados.crear_carpeta_ejecucion()
+    resultados.guardar_prompt(carpeta, prompt)
+    resultados.guardar_resultados(carpeta, args.conjunto, evaluados, media)
+
+    por_tipo = Counter(r["tipo_fallo"] for r in evaluados)
+    print("\n" + " · ".join(f"{tipo}: {n}" for tipo, n in por_tipo.most_common()))
+    print(f"Media ({args.conjunto}): {media:.1f}   "
+          f"(respuesta: {evaluador.PUNTOS_RESPUESTA} provisionales hasta la fase 3)")
+    print(f"Guardado en {carpeta.relative_to(config.RAIZ)}")
+
+
 # --- Línea de comandos ----------------------------------------------------
 
 def crear_parser():
@@ -117,6 +141,15 @@ def crear_parser():
     p_responder.add_argument("id", help="id del caso, p. ej. E01, V03, T02")
     p_responder.set_defaults(funcion=comando_responder)
 
+    p_evaluar = subcomandos.add_parser(
+        "evaluar", help="nota de un prompt sobre un conjunto de casos"
+    )
+    p_evaluar.add_argument("conjunto", choices=evaluador.CONJUNTOS,
+                           help="conjunto de casos a evaluar")
+    p_evaluar.add_argument("--prompt", metavar="FICHERO",
+                           help="fichero con el system prompt (por defecto, el v1)")
+    p_evaluar.set_defaults(funcion=comando_evaluar)
+
     return parser
 
 
@@ -131,8 +164,15 @@ def main():
     except (llm.FaltaClaveError, CasoNoEncontradoError) as error:
         print(f"❌ {error}")
         sys.exit(1)
+    except FileNotFoundError as error:
+        print(f"❌ No existe el fichero: {error.filename}")
+        sys.exit(1)
     except openai.AuthenticationError:
         print("❌ OpenAI rechaza la clave. Revisa OPENAI_API_KEY en el fichero .env")
+        sys.exit(1)
+    except openai.APIError as error:
+        # Errores que afectarían a todos los casos (sin saldo, modelo inexistente...).
+        print(f"❌ Error de OpenAI ({type(error).__name__}): {error}")
         sys.exit(1)
 
 

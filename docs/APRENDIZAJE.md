@@ -134,3 +134,47 @@ Dos detalles:
 - **`copy.deepcopy`**: copiar un `dict` con `dict.update(otro)` no copia las listas de dentro, sino que las **comparte**. Al trucar la lista de la copia, se cambiaría también el caso original. `deepcopy` copia todo, también lo anidado.
 
 `null` (`None`) en `mascota` **no** es lo mismo que `false`. La convención dice que, si no se menciona mascota, es `false`, así que el modelo pierde ese campo. Es una de las cosas que el optimizador tendrá que aprender.
+
+---
+
+## Fase 2B · Evaluar un conjunto y guardar los resultados
+
+### `evaluar_conjunto`: un error no tira toda la evaluación
+Cada caso se evalúa dentro de su propio `try/except`. Si la llamada falla **incluso después de los reintentos** de `llm.py`, ese caso se queda con nota 0 y tipo `error` (se guarda el mensaje en `detalle`), y se sigue con el siguiente. Así, un fallo pasajero no hace perder las otras 14 notas.
+
+Pero hay errores que **afectarían igual a todos los casos**: falta la clave, la clave es mala (401), no hay permiso (403), el modelo no existe (404) o no hay saldo (`insufficient_quota`). Con esos no tiene sentido seguir y sacar 15 ceros. `_es_fatal()` los reconoce, se **relanzan** con `raise` y `main.py` muestra un mensaje claro.
+
+### Herencia de excepciones y el orden de los `except`
+`class FaltaClaveError(RuntimeError)` significa que `FaltaClaveError` **es un tipo de** `RuntimeError`. Por eso `except RuntimeError` también la captura. Si no la distinguiéramos (con `_es_fatal`), una clave vacía acabaría como 15 casos con tipo `error` en lugar de un aviso claro. Lo mismo pasa con los errores de OpenAI: `AuthenticationError`, `RateLimitError`, etc. son todos hijos de `openai.APIError`.
+
+En `main.py`, los `except` se comprueban **de arriba abajo** y gana el primero que encaja. Por eso `openai.AuthenticationError`, con su mensaje específico, va antes que el genérico `openai.APIError`.
+
+### `**diccionario`: juntar dicts
+`{"id": ..., "salida": salida, **nota}` crea un dict nuevo con los campos escritos más **todos** los de `nota` (`nota_accion`, `nota_datos`, ..., `tipo_fallo`, `detalle`). Así, cada resultado guardado es un dict plano, fácil de leer en el JSON.
+
+### Carpeta por ejecución (`resultados.py`)
+- `datetime.now().strftime("%Y-%m-%d_%H-%M")` convierte la fecha y hora en texto con el formato que queramos: `2026-12-07_16-35`. `%Y` es el año, `%m` el mes, `%d` el día, `%H` la hora, `%M` los minutos y `%S` los segundos.
+- Si ya hay una carpeta de ese minuto, se añaden los segundos para no pisarla.
+- `Path.mkdir(parents=True, exist_ok=True)` crea la carpeta, y también `ejecuciones/` si aún no existe, sin dar error si ya está.
+- La carpeta se crea **al final** de la evaluación: si algo falla antes, no quedan carpetas vacías.
+- Se guarda también `prompt.txt`, para saber siempre con qué prompt se sacó cada nota.
+
+### `json.dump` legible
+`json.dump(datos, fichero, indent=2, ensure_ascii=False)`:
+- `indent=2`: un campo por línea, con sangría, en lugar de todo en una línea.
+- `ensure_ascii=False`: escribe `"Peña"` en lugar de `"Pe\u00f1a"`. Por eso el fichero se abre con `encoding="utf-8"`.
+
+### `argparse`: `choices` y argumentos opcionales
+- `add_argument("conjunto", choices=[...])`: argparse rechaza cualquier valor que no esté en la lista y muestra cuáles valen, sin que tengamos que comprobarlo nosotros.
+- `add_argument("--prompt", metavar="FICHERO")`: los argumentos que empiezan por `--` son **opcionales**. Si no se escriben, valen `None`, y en ese caso usamos el v1. `metavar` es solo el nombre que sale en la ayuda.
+
+### `collections.Counter`
+`Counter(r["tipo_fallo"] for r in evaluados)` cuenta cuántas veces aparece cada valor, y `.most_common()` los devuelve de más a menos frecuente. Lo usamos para el resumen `accion_incorrecta: 11 · ok: 4`. Servirá también para el análisis de fallos de la fase 4.
+
+### Primera nota del prompt v1 en validación
+`python main.py evaluar validacion` → **26,7** de media (con los 25 de respuesta todavía regalados): 4 casos `ok` y 11 `accion_incorrecta`.
+- **Las 5 reservas acaban en `pedir_datos`**, aunque el modelo extrae bien todos los datos (en V01 rellena habitación, fechas, personas y nombre) y aun así marca los 4 campos en `faltan`. No sabe cuándo una reserva está completa.
+- En V07 hace `reservar` en una doble del 19 al 21, que está completa: no mira la ocupación.
+- Aciertos: un rechazo por estancia máxima, un rechazo más, un paso a humano y el spam.
+
+Son exactamente el tipo de fallos que el generador tendrá que corregir con reglas generales.

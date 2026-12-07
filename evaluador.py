@@ -14,7 +14,13 @@ import copy
 import json
 import unicodedata
 
+import openai
+
 import config
+import llm
+import recepcionista
+
+CONJUNTOS = ["entreno", "validacion", "test"]
 
 PUNTOS_ACCION = 40
 PUNTOS_DATOS = 35
@@ -123,6 +129,75 @@ def nota_codigo(salida, ideal):
     return _resultado(PUNTOS_ACCION, puntos, PUNTOS_RESPUESTA, tipo, ", ".join(fallan))
 
 
+# --- Evaluar un conjunto entero -------------------------------------------
+
+def _es_fatal(error):
+    """¿Este error afectaría igual a todos los casos?
+
+    Si es así, no tiene sentido seguir: saldrían todos con nota 0.
+    """
+    if isinstance(error, llm.FaltaClaveError):
+        return True
+    if isinstance(error, (openai.AuthenticationError,     # clave no válida (401)
+                          openai.PermissionDeniedError,   # sin permiso (403)
+                          openai.NotFoundError)):         # modelo que no existe (404)
+        return True
+    # Sin saldo: tampoco se arregla en el siguiente caso.
+    return getattr(error, "code", None) == "insufficient_quota"
+
+
+ICONOS = {"ok": "✅", "datos_incorrectos": "⚠️ ", "accion_incorrecta": "❌", "error": "❗"}
+
+
+def linea_resultado(resultado):
+    """Una línea de consola por caso: id, acción ideal, nota y tipo de fallo."""
+    linea = (f"{resultado['id']:<4} {resultado['accion_ideal']:<15} "
+             f"{resultado['nota']:>6.1f}  {ICONOS[resultado['tipo_fallo']]} "
+             f"{resultado['tipo_fallo']}")
+    if resultado["detalle"]:
+        linea += f" ({resultado['detalle']})"
+    return linea
+
+
+def evaluar_conjunto(prompt, nombre, mostrar=True):
+    """Pasa el prompt por todos los casos de un conjunto y los puntúa.
+
+    - prompt: el system prompt (texto) que se evalúa
+    - nombre: "entreno", "validacion" o "test"
+    - mostrar: si es True, imprime una línea por caso según va terminando
+
+    Devuelve una lista con un dict por caso: id, accion_ideal, salida (el JSON
+    del modelo, o None si la llamada falló) y las notas de `nota_codigo`.
+    """
+    resultados = []
+    for caso in cargar_conjunto(nombre):
+        try:
+            salida = recepcionista.responder(prompt, caso)
+            nota = nota_codigo(salida, caso["ideal"])
+        except (openai.APIError, RuntimeError) as error:
+            # FaltaClaveError hereda de RuntimeError: sin la comprobación de
+            # _es_fatal, la confundiríamos con un fallo de un solo caso.
+            if _es_fatal(error):
+                raise
+            # Ha fallado incluso tras los reintentos: el caso vale 0 y seguimos.
+            salida = None
+            nota = _resultado(0, 0, 0, "error", f"{type(error).__name__}: {error}")
+
+        resultado = {"id": caso["id"], "accion_ideal": caso["ideal"]["accion"],
+                     "salida": salida, **nota}
+        resultados.append(resultado)
+        if mostrar:
+            print(linea_resultado(resultado))
+    return resultados
+
+
+def nota_media(resultados):
+    """Nota de un prompt = media de las notas de sus casos."""
+    if not resultados:
+        return 0
+    return round(sum(r["nota"] for r in resultados) / len(resultados), 2)
+
+
 # --- Autocomprobación (python evaluador.py) -------------------------------
 
 def _salida_perfecta(ideal):
@@ -155,8 +230,7 @@ def _autocomprobacion():
         print(f"{'✅' if bien else '❌'} {descripcion}: {obtenido} (esperado {esperado})")
 
     # 1. Un modelo perfecto saca 100 en los 40 casos.
-    todos = [caso for nombre in ("entreno", "validacion", "test")
-             for caso in cargar_conjunto(nombre)]
+    todos = [caso for nombre in CONJUNTOS for caso in cargar_conjunto(nombre)]
     no_perfectos = [
         caso["id"] for caso in todos
         if nota_codigo(_salida_perfecta(caso["ideal"]), caso["ideal"])["nota"] != 100

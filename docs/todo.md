@@ -27,10 +27,10 @@
 - [x] `evaluador.py`: tipos de fallo `ok`, `accion_incorrecta`, `datos_incorrectos`
 - [x] Respuesta con 25 puntos provisionales
 - [x] ✅ Probar (2A): `python evaluador.py` pasa todas las autocomprobaciones sin llamar a la API
-- [ ] Llamada fallida → nota 0 y tipo `error`
-- [ ] `resultados.py`: carpeta `ejecuciones/<fecha_hora>/` y `resultados_<conjunto>.json`
-- [ ] `main.py evaluar <conjunto> [--prompt fichero]`
-- [ ] ✅ Probar: `evaluar validacion` da 15 notas y la media; revisar 2-3 casos a mano
+- [x] Llamada fallida → nota 0 y tipo `error`
+- [x] `resultados.py`: carpeta `ejecuciones/<fecha_hora>/` y `resultados_<conjunto>.json`
+- [x] `main.py evaluar <conjunto> [--prompt fichero]`
+- [x] ✅ Probar: `evaluar validacion` da 15 notas y la media; revisar 2-3 casos a mano
 
 ## Fase 3 · Juez LLM
 - [ ] `prompts/juez.txt`
