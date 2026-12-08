@@ -1,12 +1,15 @@
 """Punto de entrada del programa.
 
 Uso:
+    python main.py                          bucle completo de optimización desde el v1 + test
+    python main.py optimizar --prompt prompts/otro.txt   el mismo bucle desde otro prompt
     python main.py ping                     comprueba que la clave de API funciona
     python main.py responder E01            el recepcionista contesta el caso E01 (y el juez lo puntúa)
     python main.py evaluar validacion       nota del prompt v1 en validación
     python main.py evaluar entreno --prompt prompts/otro.txt
     python main.py analizar ejecuciones/<carpeta>/resultados_entreno.json
     python main.py ronda                    una ronda de optimización (v1 → v2)
+    python main.py graficas ejecuciones/<carpeta>   las 3 gráficas de una ejecución (sin API)
 """
 
 import argparse
@@ -22,7 +25,9 @@ import analizador
 import config
 import evaluador
 import generador
+import graficas
 import llm
+import orquestador
 import recepcionista
 import resultados
 
@@ -166,27 +171,17 @@ def comando_analizar(args):
     print(analizador.analisis_a_texto(analisis))
 
 
-def se_acepta(nota_nueva, nota_mejor):
-    """¿El prompt nuevo mejora lo bastante al mejor? (≥ +2 puntos, sección 10)"""
-    return nota_nueva >= nota_mejor + config.MEJORA_MINIMA
-
-
-def titulo(texto):
-    print(f"\n=== {texto} " + "=" * max(0, 60 - len(texto)))
-
-
-def evaluar_y_guardar(prompt, conjunto, carpeta):
-    """Evalúa un prompt en un conjunto, guarda los resultados y devuelve (resultados, media)."""
-    evaluados = evaluador.evaluar_conjunto(prompt, conjunto)
-    media = evaluador.nota_media(evaluados)
-    resultados.guardar_resultados(carpeta, conjunto, evaluados, media)
-    print(f"Media ({conjunto}): {media:.1f}")
-    return evaluados, media
+def prompt_de_partida(args):
+    """(texto, nombre corto) del prompt de --prompt, o del v1 si no se indica."""
+    if args.prompt:
+        ruta = Path(args.prompt)
+        return recepcionista.cargar_prompt(ruta), ruta.stem
+    return recepcionista.cargar_prompt(), "v1"
 
 
 def comando_ronda(args):
-    ruta_prompt = Path(args.prompt) if args.prompt else recepcionista.PROMPT_V1
-    mejor = recepcionista.cargar_prompt(ruta_prompt)
+    """Una sola ronda (fase 4): ronda 0 + ronda 1, con las piezas del orquestador."""
+    mejor, nombre = prompt_de_partida(args)
 
     # La carpeta se crea al principio: la ronda es larga y así lo que ya se ha
     # hecho queda guardado aunque algo falle después.
@@ -194,69 +189,41 @@ def comando_ronda(args):
     print(f"Guardando en {carpeta.relative_to(config.RAIZ)}")
 
     # Ronda 0: nota de referencia del prompt de partida.
-    titulo(f"Ronda 0 · '{ruta_prompt.name}' en validación")
+    orquestador.titulo(f"Ronda 0 · '{nombre}' en validación")
     ronda_0 = resultados.crear_carpeta_ronda(carpeta, 0)
     resultados.guardar_prompt(ronda_0, mejor)
-    _, nota_mejor = evaluar_y_guardar(mejor, "validacion", ronda_0)
+    _, nota_mejor = orquestador.evaluar_y_guardar(mejor, "validacion", ronda_0)
 
-    # Ronda 1: entreno → análisis → prompt nuevo → validación.
-    ronda_1 = resultados.crear_carpeta_ronda(carpeta, 1)
-    titulo("Ronda 1 · 1/3 · prompt de partida en entrenamiento")
-    entreno, nota_entreno = evaluar_y_guardar(mejor, "entreno", ronda_1)
-    analisis = analizador.analizar(entreno)
-    resultados.guardar_analisis(ronda_1, analisis)
-    print()
-    print(analizador.analisis_a_texto(analisis, con_ejemplos=False))
+    # Ronda 1: entreno → análisis → prompt nuevo → validación → decisión.
+    r = orquestador.ejecutar_ronda(1, mejor, nota_mejor, carpeta)
 
-    titulo(f"Ronda 1 · 2/3 · generador ({config.MODELO_GENERADOR}, "
-           f"razonamiento {config.RAZONAMIENTO_GENERADOR})")
-    print("Escribiendo el prompt nuevo (puede tardar un minuto)...")
-    demasiado_largo = False
-    try:
-        nuevo = generador.generar(mejor, analisis)
-    except generador.PromptLargoError as error:
-        # Se guarda igualmente para poder leerlo, pero no se evalúa.
-        nuevo, demasiado_largo = error.prompt, True
-    avisos = generador.revisar_prompt(nuevo)
-    resultados.guardar_prompt(ronda_1, nuevo)
-    print(f"\nPROMPT NUEVO ({generador.contar_palabras(nuevo)} palabras)")
-    print("-" * 70)
-    print(nuevo)
-    print("-" * 70)
-    for aviso in avisos:
-        print(f"⚠️  {aviso}")
-
-    if demasiado_largo:
-        print(f"\n❌ Ninguna versión baja de {config.MAX_PALABRAS_PROMPT} palabras: "
-              f"se descarta sin evaluarlo en validación.")
-        nota_nuevo, diferencia, aceptado = None, None, False
-    else:
-        titulo("Ronda 1 · 3/3 · prompt nuevo en validación")
-        _, nota_nuevo = evaluar_y_guardar(nuevo, "validacion", ronda_1)
-        aceptado = se_acepta(nota_nuevo, nota_mejor)
-        diferencia = round(nota_nuevo - nota_mejor, 2)
-
-    resultados.guardar_decision(ronda_1, {
-        "nota_entreno": nota_entreno,          # del prompt de partida
-        "nota_validacion_mejor": nota_mejor,   # del prompt de partida
-        "nota_validacion": nota_nuevo,         # del prompt nuevo (None si no se evaluó)
-        "diferencia": diferencia,
-        "aceptado": aceptado,
-        "demasiado_largo": demasiado_largo,
-        "avisos": avisos,
-    })
-
-    titulo("Resultado")
-    print(f"Ronda 0 ({ruta_prompt.stem})  validación: {nota_mejor:.1f}")
-    hueco = " " * (len(ruta_prompt.stem) + 2)
-    if demasiado_largo:
-        print(f"Ronda 1{hueco}  validación:   —   ❌ descartado "
-              f"(más de {config.MAX_PALABRAS_PROMPT} palabras)")
-    else:
-        veredicto = "✅ aceptado" if aceptado else "❌ descartado"
-        print(f"Ronda 1{hueco}  validación: {nota_nuevo:.1f}  "
-              f"{veredicto} ({diferencia:+.1f}; hace falta {config.MEJORA_MINIMA:+g})")
+    orquestador.titulo("Resultado")
+    ancho = len(f"Ronda 0 ({nombre})") + 2
+    print(orquestador.linea_ronda(
+        {"ronda": 0, "etiqueta": f"Ronda 0 ({nombre})", "nota_validacion": nota_mejor}, ancho))
+    print(orquestador.linea_ronda({**r, "etiqueta": "Ronda 1"}, ancho))
+    print(f"(para aceptar hace falta {config.MEJORA_MINIMA:+g} sobre la ronda 0)")
     print(f"Guardado en {carpeta.relative_to(config.RAIZ)}")
+
+
+def comando_optimizar(args):
+    """Bucle completo (fase 5): rondas hasta una condición de parada y test final."""
+    prompt, nombre = prompt_de_partida(args)
+    carpeta = resultados.crear_carpeta_ejecucion()
+    print(f"Bucle de optimización desde '{nombre}': para con {config.UMBRAL} en validación, "
+          f"{config.MAX_RONDAS_SIN_MEJORA} rondas seguidas sin mejora o "
+          f"{config.MAX_RONDAS} rondas; acepta con {config.MEJORA_MINIMA:+g}.")
+    print(f"Guardando en {carpeta.relative_to(config.RAIZ)}")
+    orquestador.optimizar(prompt, carpeta, nombre=nombre)
+    print(f"Guardado en {carpeta.relative_to(config.RAIZ)}")
+
+
+def comando_graficas(args):
+    """Las 3 gráficas de una ejecución ya terminada (fase 6). Sin API."""
+    rutas = graficas.generar_graficas(args.carpeta)
+    print("Gráficas guardadas:")
+    for ruta in rutas:
+        print(f"  {ruta}")
 
 
 # --- Línea de comandos ----------------------------------------------------
@@ -265,7 +232,16 @@ def crear_parser():
     parser = argparse.ArgumentParser(
         description="Recepcionista de hotel que optimiza su propio prompt."
     )
-    subcomandos = parser.add_subparsers(dest="comando", required=True)
+    # required=False: sin comando, se lanza el bucle completo (ver main()).
+    subcomandos = parser.add_subparsers(dest="comando", required=False)
+
+    p_optimizar = subcomandos.add_parser(
+        "optimizar", help="bucle completo de optimización y test final (lo que hace "
+                          "`python main.py` sin argumentos)"
+    )
+    p_optimizar.add_argument("--prompt", metavar="FICHERO",
+                             help="prompt de partida (por defecto, el v1)")
+    p_optimizar.set_defaults(funcion=comando_optimizar)
 
     p_ping = subcomandos.add_parser("ping", help="comprueba la conexión con OpenAI")
     p_ping.set_defaults(funcion=comando_ping)
@@ -298,6 +274,12 @@ def crear_parser():
                          help="prompt de partida (por defecto, el v1)")
     p_ronda.set_defaults(funcion=comando_ronda)
 
+    p_graficas = subcomandos.add_parser(
+        "graficas", help="las 3 gráficas de una ejecución del bucle, en <carpeta>/graficas/ (sin API)"
+    )
+    p_graficas.add_argument("carpeta", help="carpeta de la ejecución, p. ej. ejecuciones/2026-12-07_18-15")
+    p_graficas.set_defaults(funcion=comando_graficas)
+
     return parser
 
 
@@ -307,10 +289,18 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
 
     args = crear_parser().parse_args()
+    if args.comando is None:
+        # `python main.py` a secas = `python main.py optimizar` (con el v1).
+        args.funcion, args.prompt = comando_optimizar, None
     try:
         args.funcion(args)
+    except KeyboardInterrupt:
+        # Ctrl+C: lo que ya se ha hecho (rondas, historial.csv) está en disco.
+        print("\n⏹️  Interrumpido. Lo hecho hasta ahora está guardado en ejecuciones/")
+        sys.exit(130)
     except (llm.FaltaClaveError, CasoNoEncontradoError,
-            analizador.FugaDeDatosError, generador.GeneradorError) as error:
+            analizador.FugaDeDatosError, generador.GeneradorError,
+            graficas.SinHistorialError) as error:
         print(f"❌ {error}")
         sys.exit(1)
     except FileNotFoundError as error:

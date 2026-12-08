@@ -1,7 +1,10 @@
 # Recepcionista de hotel que optimiza su propio prompt
-Práctica 2 de Robótica: Práctica hecha para la asignatura Robítca. Consiste en robot software que mejora automáticamente el system prompt de un recepcionista con IA a partir de correos electrónicos de prueba.
+Práctica 2 de Robótica. Es un robot software que mejora automáticamente el *system prompt* de un recepcionista con IA a partir de correos electrónicos de prueba (optimización automática de prompts, APO).
+
+Cada ronda: el mejor prompt contesta los correos de **entrenamiento** → se analizan sus fallos → un modelo **generador** escribe un prompt nuevo → se puntúa en **validación** → se acepta si mejora al menos 2 puntos. Al terminar, el mejor prompt se mide una sola vez en **test**.
 
 ## Instalación (Windows, PowerShell)
+Hace falta **Python 3.11 o superior** (probado con 3.13) y una clave de API de OpenAI.
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
@@ -13,20 +16,64 @@ Después, abre `.env` y pega tu clave de OpenAI en `OPENAI_API_KEY=`.
 > En Linux/macOS: `source .venv/bin/activate` y `cp .env.example .env`.
 > Si PowerShell no deja activar el entorno, ejecuta una vez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, o usa `.venv\Scripts\python.exe` en lugar de `python`.
 
+### El fichero `.env`
+| Variable | Valor por defecto | Para qué |
+|---|---|---|
+| `OPENAI_API_KEY` | (vacío) | Tu clave. El fichero `.env` no se sube a git |
+| `MODELO_RECEPCIONISTA` / `RAZONAMIENTO_RECEPCIONISTA` | `gpt-5-nano` / `minimal` | Contesta los correos con el prompt que se está probando |
+| `MODELO_JUEZ` / `RAZONAMIENTO_JUEZ` | `gpt-5-nano` / `medium` | Puntúa la respuesta escrita al cliente (25 de los 100 puntos) |
+| `MODELO_GENERADOR` / `RAZONAMIENTO_GENERADOR` | `gpt-5-mini` / `high` | Escribe el prompt nuevo en cada ronda |
+
+Los parámetros del bucle (umbral 90, mejora mínima +2, 3 rondas sin mejora, máximo 5 rondas) están en `config.py`.
+
 ## Uso
 | Comando | Qué hace |
 |---|---|
+| `python main.py` | **Bucle completo**: ronda 0 (v1 en validación) y rondas de optimización hasta que se cumple una condición de parada (90 en validación, 3 rondas seguidas sin mejora o 5 rondas). Después, test del mejor prompt y las 3 gráficas. Hasta ~350 llamadas (del orden de 1 hora) |
+| `python main.py optimizar --prompt prompts/otro.txt` | El mismo bucle, partiendo de otro prompt |
+| `python main.py graficas ejecuciones/<carpeta>` | Vuelve a hacer las 3 gráficas de una ejecución del bucle (sin llamar a la API) |
 | `python main.py ping` | Comprueba que la clave funciona y que la API responde |
 | `python main.py responder E01` | El recepcionista (prompt v1) contesta un caso; muestra el correo, su JSON junto al ideal, su respuesta y el veredicto del juez con la nota del caso. Sirve cualquier id de `casos/` (E.., V.., T..) |
-| `python main.py evaluar validacion` | Nota completa (código + juez LLM) del prompt v1 en un conjunto (`entreno`, `validacion` o `test`): una línea por caso, con la explicación del juez si pierde puntos de respuesta, y la media. Guarda `prompt.txt` y `resultados_<conjunto>.json` en `ejecuciones/<fecha_hora>/` |
+| `python main.py evaluar validacion` | Nota completa (código + juez LLM) del prompt v1 en un conjunto (`entreno`, `validacion` o `test`): una línea por caso, con la explicación del juez si pierde puntos de respuesta, y la media |
 | `python main.py evaluar entreno --prompt prompts/otro.txt` | Lo mismo con otro prompt |
 | `python main.py analizar ejecuciones/<carpeta>/resultados_entreno.json` | Muestra el informe de fallos que leería el generador (sin llamar a la API). Solo acepta resultados de `entreno` |
-| `python main.py ronda` | Una ronda de optimización (~90 llamadas, 10-15 min): v1 en validación (ronda 0) → v1 en entrenamiento → análisis de fallos → el generador escribe un prompt nuevo → prompt nuevo en validación → ✅ aceptado si mejora ≥ 2 puntos, ❌ descartado si no. Con `--prompt fichero` parte de otro prompt. Guarda `ronda_0/` y `ronda_1/` en `ejecuciones/<fecha_hora>/` |
+| `python main.py ronda` | Una sola ronda de optimización (~90 llamadas, 10-15 min): v1 en validación → v1 en entrenamiento → análisis → prompt nuevo → validación → ✅ aceptado o ❌ descartado. Con `--prompt fichero` parte de otro prompt |
 
-Al generador (`gpt-5-mini`) se le piden como máximo 400 palabras; el límite duro es 500. Si se pasa, se le pide otra versión más corta (hasta 3); si ninguna cabe, el prompt se descarta sin evaluarlo.
+Al generador se le piden como máximo 400 palabras; el límite duro es 500. Si se pasa, se le pide otra versión más corta (hasta 3); si ninguna cabe, el prompt se descarta sin evaluarlo.
 
-Dentro de `ronda_1/`, `resultados_entreno.json` y `analisis.json` son del prompt **de partida**; `prompt.txt` (el prompt nuevo), `resultados_validacion.json` y `decision.json` (notas, aceptado y avisos) son del **nuevo**.
+**Ctrl+C** corta el bucle sin perder lo hecho: cada ronda se guarda al terminarla.
 
-Autocomprobaciones sin gastar nada: `python evaluador.py`, `python analizador.py` y `python generador.py`.
+### Autocomprobaciones (sin API, gratis)
+```powershell
+python evaluador.py      # puntuación por código
+python analizador.py     # informe de fallos
+python generador.py      # límites de palabras y avisos del generador
+python orquestador.py    # el bucle completo con un evaluador y un generador falsos
+python graficas.py       # las 3 gráficas con una ejecución inventada
+```
 
-(se irá completando en cada fase)
+## Dónde mirar los resultados
+Cada ejecución crea su carpeta con la fecha y la hora, `ejecuciones/AAAA-MM-DD_HH-MM/` (no se sube a git):
+```
+ejecuciones/2026-12-07_18-15/
+├── ronda_0/      prompt.txt · resultados_validacion.json          (prompt de partida)
+├── ronda_1/      prompt.txt · resultados_entreno.json · analisis.json
+│                 resultados_validacion.json · decision.json
+├── ...
+├── historial.csv       una fila por ronda: notas, si se aceptó y la nota del mejor
+├── prompt_final.txt    el mejor prompt
+├── resultados_test.json
+├── resumen.json        motivo de parada, mejor ronda y nota de test
+└── graficas/           1_nota_por_ronda.png · 2_nota_por_accion.png · 3_fallos_por_ronda.png
+```
+- Para empezar: **`resumen.json`**, **`historial.csv`** y las **gráficas**.
+- Dentro de `ronda_N/`, `resultados_entreno.json` y `analisis.json` son del prompt **de partida** de esa ronda (el mejor hasta entonces). `prompt.txt` (el prompt nuevo), `resultados_validacion.json` y `decision.json` (notas, si se acepta y avisos) son del **nuevo**.
+- En cada `resultados_*.json` hay, por caso, el JSON del modelo, la nota desglosada (acción 40 + datos 35 + respuesta 25), el tipo de fallo y el veredicto del juez.
+
+La ejecución usada en la memoria está copiada en **`resultados_memoria/`**.
+
+## Documentación
+- `docs/especificacion.md`: qué hace el programa y cómo puntúa.
+- `docs/plan.md` y `docs/todo.md`: plan de construcción por fases.
+- `docs/ARQUITECTURA.md`: cómo encajan los módulos.
+- `docs/APRENDIZAJE.md`: conceptos aprendidos en cada fase.

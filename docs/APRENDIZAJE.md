@@ -401,3 +401,63 @@ Dos herramientas de la biblioteca estándar ayudan:
 
 ### Un fallo del generador no tira el bucle
 Si el generador falla en una ronda (respuesta vacía o error de la API tras los reintentos), la ronda cuenta como **descartada** y el bucle sigue. La excepción son los errores **fatales** (sin clave, sin saldo, modelo inexistente: `evaluador._es_fatal`), que afectarían igual a todas las rondas, y en ese caso se para.
+
+## Fase 5B · `python main.py` y la primera ejecución completa
+
+### Un subcomando por defecto
+Con `add_subparsers(required=False)`, `argparse` admite que no se dé ningún comando, y entonces `args.comando` vale `None`. En `main()` ese caso se convierte en `optimizar` con el v1, así que `python main.py` y `python main.py optimizar` hacen lo mismo.
+
+### Quitar código repetido (*refactorizar*)
+`main.py ronda` tenía su propia copia de la ronda. Ahora llama a `orquestador.ejecutar_ronda`, y así una ronda suelta y una ronda dentro del bucle son **el mismo código**: si se corrige algo, se corrige en los dos sitios a la vez. `main.py` queda solo para leer la línea de comandos e imprimir; la lógica vive en los módulos.
+
+### Ctrl+C
+Pulsar Ctrl+C lanza una excepción, `KeyboardInterrupt`. `main()` la captura para mostrar un mensaje en vez de un traceback. Como `historial.csv` y las carpetas `ronda_N/` se escriben según se avanza, lo hecho no se pierde.
+
+### Primera ejecución completa (`ejecuciones/2026-12-07_18-15`)
+```
+Ronda 0 (v1)  validación: 19.2
+Ronda 1       validación: 23.8  ✅ aceptado (+4.7)
+Ronda 2       validación: 32.0  ✅ aceptado (+8.2)
+Ronda 3       validación: 32.6  ❌ descartado (+0.6)
+Ronda 4       validación: 37.1  ✅ aceptado (+5.1)   ← entreno reutilizado de la ronda 3
+Ronda 5       validación: 38.6  ❌ descartado (+1.6)
+Fin: máximo de rondas | mejor: ronda 4 (37.1) | test: 60.9
+```
+- **Mejora clara:** de 19,2 a 37,1 en validación. Los aciertos de acción en validación pasan de 3 de 15 a 7 de 15 (12 → 8 casos con `accion_incorrecta`). La causa principal de fallo sigue siendo elegir mal la acción.
+- **Los descartes funcionan como se esperaba:** la ronda 3 (+0,6) y la 5 (+1,6) no llegan a +2, así que la ronda siguiente parte otra vez del mejor. En la ronda 4 se reutilizó el entreno de la 3 y el resultado fue el mejor prompt del bucle.
+- **Para por el máximo de rondas,** no por el umbral: 37 queda lejos de 90. El techo está en el recepcionista (gpt-5-nano con razonamiento `minimal`) más que en el bucle.
+- **El generador se sigue pasando de 400 palabras,** pero solo una vez de 500 (ronda 4: 517), y en el segundo intento bajó a 414.
+- **El test (60,9) sale mucho más alto que la validación (37,1), pero no hay que fiarse.** Son solo 5 casos y uno es `ignorar`, que da 100 casi seguro. Un solo caso mueve la media 20 puntos. Además, el v1 no se ha medido en test en esta ejecución, así que no se puede decir cuánto ha mejorado ahí.
+
+## Fase 6A · Las 3 gráficas (`graficas.py`), sin gastar
+
+### Las gráficas solo leen lo que ya está en disco
+`graficas.py` no llama a la API: lee `historial.csv` y los `ronda_N/resultados_validacion.json` de una carpeta de ejecución. Por eso se pueden rehacer cuantas veces se quiera, incluso para una ejecución antigua (`python main.py graficas ejecuciones/<carpeta>`). Es la ventaja de haber guardado todo en las fases anteriores.
+
+### pandas: tablas en Python
+pandas trabaja con **DataFrames**, tablas con filas y columnas con nombre (como una hoja de cálculo).
+- `pd.read_csv(ruta)` lee el CSV y **adivina el tipo** de cada columna: `"True"`/`"False"` pasan a booleanos y las celdas vacías a `NaN` (*not a number*, "sin dato"). `pd.isna(valor)` dice si un valor es `NaN`.
+- `historial.loc[historial["aceptado"], "ronda"]`: filtra las filas con `aceptado=True` y se queda con la columna `ronda`. Así sale `ronda_mejor`, que es la última aceptada (no hace falta `resumen.json`, que no existe si el bucle se cortó).
+- `tabla.groupby("accion")["nota"].agg(["mean", "count"])`: **agrupa** los casos por acción y calcula en cada grupo la media y cuántos hay. Es la gráfica 2 en una línea.
+- `reindex(...)` pone filas o columnas en un orden fijo y rellena las que faltan. En la gráfica 3 se rellenan con 0 los tipos de fallo que no aparecen, pero una ronda **sin evaluar** se queda con `NaN`: "no se midió" no es lo mismo que "0 fallos".
+
+### matplotlib: figura, ejes y guardar
+- `fig, ax = plt.subplots()` crea una **figura** (la imagen) con unos **ejes** (la zona donde se dibuja). Todo se dibuja sobre `ax`: `ax.bar` (barras), `ax.step` (escalera), `ax.scatter` (puntos), `ax.axhline` (línea horizontal).
+- `matplotlib.use("Agg")`: el *backend* `Agg` dibuja en memoria y guarda en fichero, sin abrir ventanas. Hay que elegirlo **antes** de importar `pyplot`. Así funciona también en un servidor sin pantalla (la V2).
+- `fig.savefig(ruta)` guarda la PNG (a 200 ppp para que se vea nítida en la memoria) y `plt.close(fig)` la libera.
+- `plt.rc_context(ESTILO)` aplica el estilo (fuente, colores, rejilla) **solo mientras se dibujan nuestras gráficas**, sin tocar la configuración global.
+
+### Las 3 gráficas y qué se lee en cada una
+1. **Nota por ronda:** puntos (◆ partida, ● aceptado, ✕ descartado) y una **escalera** azul con la nota del mejor en cada momento. La escalera solo sube cuando se acepta un prompt (`where="post"`: el valor de la ronda N se mantiene hasta la N+1). La línea discontinua es el umbral: discontinua porque es un objetivo, no un dato.
+2. **Nota por acción:** **barras agrupadas** (dos barras por acción, partida y mejor) para comparar las mismas categorías entre dos prompts. Debajo de cada acción se indica cuántos casos tiene, porque una media de 1 caso no vale lo mismo que una de 5.
+3. **Fallos por ronda:** **barras apiladas**. Cada barra es una ronda y cada trozo un tipo de fallo, así que se ve a la vez el total ("11 de 15") y de qué está hecho. Se usan los resultados de **validación** porque cada ronda tiene exactamente uno (el del prompt evaluado en ella). Los de entreno son del mejor y se repiten cuando se reutilizan.
+
+### Colores que se distinguen (también con daltonismo)
+- La paleta (azul, naranja, aguamarina, amarillo, rosa) se comprobó con un validador de daltonismo y pasa todas las comprobaciones. Algunos colores tienen poco contraste con el blanco, y por eso **los valores van escritos** encima o dentro de las barras.
+- Cada tipo de fallo tiene **siempre el mismo color**, aunque en una ejecución no aparezca alguno, para que las gráficas de dos ejecuciones se puedan comparar.
+- En la gráfica 1, aceptado y descartado se distinguen por **color y forma** (● y ✕), así que se entienden aunque la memoria se imprima en blanco y negro.
+- Un borde blanco entre trozos de barra hace de separación, sin añadir líneas negras.
+
+### Lo que dicen las gráficas de `2026-12-07_18-15`
+- Gráfica 2: la mejora viene casi toda de `pedir_datos` (de 0 a 76,1) y algo de `rechazar` (25 → 35). **`reservar` sigue en 0 en los 5 casos**: es el siguiente cuello de botella.
+- Gráfica 3: `accion_incorrecta` baja de 12 a 8 casos, pero sigue siendo la mayor parte de los fallos.

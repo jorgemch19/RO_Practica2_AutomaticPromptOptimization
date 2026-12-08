@@ -60,15 +60,24 @@
 - [x] Carpeta por ronda y `historial.csv`
 - [x] Test final, `resultados_test.json` y `prompt_final.txt` (+ `resumen.json`)
 - [x] ✅ Probar (5A): `python orquestador.py` en ✅ (24 comprobaciones con evaluador y generador falsos, sin API)
-- [ ] Salida por consola con ✅/❌ y línea final
-- [ ] `python main.py` sin argumentos lanza el bucle
-- [ ] ✅ Probar: `python main.py` llega al final y deja todos los ficheros en `ejecuciones/`
+- [x] Salida por consola con ✅/❌ y línea final
+- [x] `python main.py` sin argumentos lanza el bucle (y `python main.py optimizar [--prompt]`)
+- [x] `main.py ronda` reutiliza `orquestador.ejecutar_ronda` (sin código repetido)
+- [x] ✅ Probar: `python main.py` llega al final y deja todos los ficheros en `ejecuciones/` (`2026-12-07_18-15`: 19,2 → 37,1 en validación, para por máximo de rondas, test 60,9)
 
 ## Fase 6 · Gráficas y cierre
-- [ ] Gráfica 1: nota en validación por ronda (aceptados/descartados)
-- [ ] Gráfica 2: nota por tipo de acción, v1 frente al mejor
-- [ ] Gráfica 3: fallos por tipo en cada ronda
-- [ ] Generar gráficas al final del bucle y con `python main.py graficas <carpeta>`
-- [ ] `README.md`: instalación, `.env`, comandos y resultados
-- [ ] Ejecución completa de principio a fin guardada para la memoria
-- [ ] ✅ Probar: aparecen las 3 PNG y cuadran con `historial.csv`
+### 6A · Gráficas sin gastar
+- [x] `graficas.py`: leer `historial.csv` (pandas) y los resultados de validación de cada ronda
+- [x] Gráfica 1: nota en validación por ronda (aceptados/descartados)
+- [x] Gráfica 2: nota por tipo de acción, v1 frente al mejor
+- [x] Gráfica 3: fallos por tipo en cada ronda
+- [x] `python main.py graficas <carpeta>` (con error claro si no hay `historial.csv`)
+- [x] ✅ Probar (6A): `python graficas.py` en ✅ (18 comprobaciones con una ejecución inventada, sin API)
+- [x] ✅ Probar: `graficas ejecuciones/2026-12-07_18-15` → 3 PNG que cuadran con `historial.csv`
+
+### 6B · Cierre
+- [x] Generar las gráficas automáticamente al final del bucle (`orquestador.optimizar`); si fallan, solo avisa
+- [x] `graficas.py` aguanta resultados vacíos (lo necesitan los falsos del orquestador)
+- [x] `README.md`: instalación, `.env`, comandos, autocomprobaciones y dónde mirar los resultados
+- [ ] Ejecución completa de principio a fin, copiada a `resultados_memoria/`
+- [ ] ✅ Probar: `python orquestador.py` sigue en ✅ y la ejecución nueva trae `graficas/` con las 3 PNG

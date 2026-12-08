@@ -22,6 +22,7 @@ import analizador
 import config
 import evaluador
 import generador
+import graficas
 import resultados
 
 
@@ -239,6 +240,17 @@ def optimizar(prompt_inicial, carpeta, nombre="v1",
         print(linea_ronda(r, ancho))
     print(f"Fin: {motivo} | mejor: ronda {ronda_mejor} ({nota_mejor:.1f}) "
           f"| test: {nota_test:.1f}")
+
+    # Las 3 gráficas (fase 6). Van al final y "protegidas": si algo falla al
+    # dibujar, el bucle ya está guardado y no se pierde nada; basta con
+    # repetirlas luego con `python main.py graficas <carpeta>`. Por eso aquí
+    # sí se captura cualquier excepción (Exception) y no solo unas concretas.
+    try:
+        rutas = graficas.generar_graficas(carpeta)
+        print(f"📊 Gráficas: {', '.join(ruta.name for ruta in rutas)} (en {rutas[0].parent})")
+    except Exception as error:
+        print(f"⚠️  No se pudieron generar las gráficas ({type(error).__name__}: {error}). "
+              f"Repítelas con: python main.py graficas {carpeta}")
     return resumen
 
 
@@ -376,6 +388,9 @@ def _autocomprobacion():
               (carpeta / "prompt_final.txt").read_text(encoding="utf-8"), "P1\n")
     comprobar("resultados_test.json en la carpeta de la ejecución",
               (carpeta / "resultados_test.json").exists(), True)
+    comprobar("las 3 gráficas se generan al terminar el bucle",
+              sorted(p.name for p in (carpeta / "graficas").glob("*.png")),
+              graficas.NOMBRES_FICHEROS)
     guardado = json.loads((carpeta / "resumen.json").read_text(encoding="utf-8"))
     comprobar("resumen.json",
               guardado, {"motivo_parada": "3 rondas sin mejora", "rondas": 4,
