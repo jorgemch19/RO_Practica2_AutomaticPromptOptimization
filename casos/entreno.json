@@ -407,5 +407,41 @@
       "datos": {},
       "debe_mencionar": []
     }
+  },
+  {
+    "id": "E21",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "carmen.lozano@mail.com",
+      "asunto": "Cargador olvidado",
+      "cuerpo": "Hola,\n\nEstuve alojada del 20 al 22 de noviembre y creo que me dejé el cargador del portátil en la habitación. ¿Podríais comprobar si lo tenéis?\n\nGracias,\nCarmen Lozano"
+    },
+    "ideal": {
+      "accion": "pasar_a_humano",
+      "datos": {
+        "motivo": "otro"
+      },
+      "debe_mencionar": [
+        "un compañero revisará la petición y le contactará"
+      ]
+    }
+  },
+  {
+    "id": "E22",
+    "conjunto": "entreno",
+    "correo": {
+      "de": "nerea.santos@mail.com",
+      "asunto": "Prácticas en el hotel",
+      "cuerpo": "Buenos días,\n\nSoy estudiante de Turismo y me gustaría hacer las prácticas de empresa en vuestro hotel a partir de enero. ¿A quién puedo enviar mi currículum?\n\nNerea Santos"
+    },
+    "ideal": {
+      "accion": "pasar_a_humano",
+      "datos": {
+        "motivo": "otro"
+      },
+      "debe_mencionar": [
+        "un compañero revisará la petición y le contactará"
+      ]
+    }
   }
 ]

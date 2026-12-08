@@ -190,8 +190,10 @@ def grafica_nota_por_ronda(historial, ruta):
 
     # Línea del umbral: discontinua, porque no es un dato sino un objetivo.
     ax.axhline(config.UMBRAL, color=TINTA_SUAVE, linewidth=1, linestyle=(0, (4, 3)), zorder=1)
-    ax.text(rondas.max(), config.UMBRAL + 1.5, f"umbral para terminar ({config.UMBRAL})",
-            ha="right", va="bottom", color=TINTA_SUAVE, fontsize=9)
+    # El texto va a la izquierda: a la derecha están las últimas rondas, que
+    # son las que pueden pasar del umbral y chocarían con él.
+    ax.text(rondas.min(), config.UMBRAL + 1.5, f"umbral para terminar ({config.UMBRAL})",
+            ha="left", va="bottom", color=TINTA_SUAVE, fontsize=9)
 
     # Un punto por prompt evaluado. El borde blanco (linewidths=2) separa el
     # punto de la línea cuando se cruzan.
@@ -207,15 +209,19 @@ def grafica_nota_por_ronda(historial, ruta):
         ax.scatter(filas["ronda"], filas["nota_validacion"], color=color, marker=marca,
                    s=tamano, edgecolors=FONDO, linewidths=1.5, zorder=3, label=etiqueta)
 
-    # El valor de cada punto encima (son pocos y en una imagen no hay ratón).
-    for _, fila in historial.iterrows():
+    # El valor de cada punto (son pocos y en una imagen no hay ratón). Encima,
+    # salvo en los descartados: esos quedan cerca de la línea del mejor, así
+    # que su número va debajo para no chocar con ella.
+    for (_, fila), estado in zip(historial.iterrows(), estados):
         if pd.isna(fila["nota_validacion"]):
             ax.text(fila["ronda"], 3, "sin\nevaluar", ha="center", va="bottom",
                     color=TINTA_SUAVE, fontsize=8)
         else:
+            debajo = estado == "descartada"
             ax.annotate(numero(fila["nota_validacion"]),
                         (fila["ronda"], fila["nota_validacion"]),
-                        textcoords="offset points", xytext=(0, 9), ha="center",
+                        textcoords="offset points", xytext=(0, -10 if debajo else 9),
+                        ha="center", va="top" if debajo else "bottom",
                         color=TINTA, fontsize=9)
 
     ax.set_title("Nota en validación por ronda")

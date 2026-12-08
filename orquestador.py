@@ -219,9 +219,16 @@ def optimizar(prompt_inicial, carpeta, nombre="v1",
         apuntar({**r, "etiqueta": f"Ronda {numero}"}, nota_mejor)
         motivo = motivo_parada(nota_mejor, sin_mejora, numero)
 
-    # Test: el mejor prompt, una sola vez y solo ahora.
+    # Test: solo ahora, cuando ya no se va a decidir nada más. Se mide también
+    # el prompt de partida para poder comparar los dos con correos que ninguno
+    # ha visto (se guarda en ronda_0/). Si el mejor ES el de partida, basta una vez.
+    if ronda_mejor != 0:
+        titulo(f"Test · prompt de partida ('{nombre}'), para comparar")
+        _, nota_test_inicial = evaluar(prompt_inicial, "test", ronda_0)
     titulo(f"Test · mejor prompt (ronda {ronda_mejor})")
     _, nota_test = evaluar(mejor, "test", carpeta)
+    if ronda_mejor == 0:
+        nota_test_inicial = nota_test
     resultados.guardar_prompt_final(carpeta, mejor)
 
     resumen = {
@@ -230,6 +237,7 @@ def optimizar(prompt_inicial, carpeta, nombre="v1",
         "mejor_ronda": ronda_mejor,
         "nota_validacion_inicial": filas[0]["nota_validacion"],
         "nota_validacion_mejor": nota_mejor,
+        "nota_test_inicial": nota_test_inicial,
         "nota_test": nota_test,
         "aceptadas": [r["ronda"] for r in filas[1:] if r["aceptado"]],
     }
@@ -239,7 +247,7 @@ def optimizar(prompt_inicial, carpeta, nombre="v1",
     for r in filas:
         print(linea_ronda(r, ancho))
     print(f"Fin: {motivo} | mejor: ronda {ronda_mejor} ({nota_mejor:.1f}) "
-          f"| test: {nota_test:.1f}")
+          f"| test: {nombre} {nota_test_inicial:.1f} → mejor {nota_test:.1f}")
 
     # Las 3 gráficas (fase 6). Van al final y "protegidas": si algo falla al
     # dibujar, el bucle ya está guardado y no se pierde nada; basta con
@@ -265,9 +273,9 @@ class _Falsos:
       demasiado largos o con los que falla.
     """
 
-    def __init__(self, notas, largos=(), con_error=(), nota_test=77):
+    def __init__(self, notas, largos=(), con_error=(), nota_test=77, nota_test_v1=33):
         self.notas, self.largos, self.con_error = notas, largos, con_error
-        self.nota_test = nota_test
+        self.nota_test, self.nota_test_v1 = nota_test, nota_test_v1
         self.evaluados = []   # (prompt, conjunto) de cada llamada a evaluar
         self.desde = []       # prompt del que parte cada generación
 
@@ -278,7 +286,7 @@ class _Falsos:
         elif conjunto == "entreno":
             nota = 50
         else:
-            nota = self.nota_test
+            nota = self.nota_test_v1 if prompt == "v1" else self.nota_test
         resultados.guardar_resultados(carpeta, conjunto, [], nota)
         return [], nota
 
@@ -288,7 +296,7 @@ class _Falsos:
         if n in self.con_error:
             raise generador.GeneradorError("El generador devolvió un prompt vacío")
         if n in self.largos:
-            raise generador.PromptLargoError(f"P{n}", config.MAX_PALABRAS_PROMPT + 100)
+            raise generador.PromptLargoError(f"P{n}", config.PALABRAS_PEDIDAS + 100)
         return f"P{n}"
 
 
@@ -354,6 +362,9 @@ def _autocomprobacion():
     comprobar("el v1 ya saca 95: ninguna ronda, directo a test",
               (resumen["motivo_parada"], resumen["rondas"], len(f.desde), f.evaluados[-1]),
               ("umbral alcanzado", 0, 0, ("v1", "test")))
+    comprobar("...y el test del v1 se hace una sola vez (es también el mejor)",
+              (cuantas(f, "v1", "test"), resumen["nota_test_inicial"] == resumen["nota_test"]),
+              (1, True))
     tmp.cleanup()
 
     print("\nParte siempre del mejor")
@@ -364,6 +375,10 @@ def _autocomprobacion():
     comprobar("...el entreno se evalúa solo cuando cambia el mejor",
               [p for p, c in f.evaluados if c == "entreno"], ["v1", "P1"])
     comprobar("...y el test se hace con el mejor (P1)", f.evaluados[-1], ("P1", "test"))
+    comprobar("...y también, una vez, con el de partida (v1), para comparar",
+              [p for p, c in f.evaluados if c == "test"], ["v1", "P1"])
+    comprobar("...guardado en ronda_0/resultados_test.json",
+              (carpeta / "ronda_0" / "resultados_test.json").exists(), True)
     decision = json.loads((carpeta / "ronda_3" / "decision.json").read_text(encoding="utf-8"))
     comprobar("...ronda_3/decision.json dice de dónde sale el entreno",
               decision["entreno_reutilizado_de"], "ronda_2")
@@ -395,7 +410,8 @@ def _autocomprobacion():
     comprobar("resumen.json",
               guardado, {"motivo_parada": "3 rondas sin mejora", "rondas": 4,
                          "mejor_ronda": 1, "nota_validacion_inicial": 40,
-                         "nota_validacion_mejor": 50, "nota_test": 77, "aceptadas": [1]})
+                         "nota_validacion_mejor": 50, "nota_test_inicial": 33,
+                         "nota_test": 77, "aceptadas": [1]})
     tmp.cleanup()
 
     print("\nCasos límite")

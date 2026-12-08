@@ -142,7 +142,7 @@ Son la "verdad" del sistema. **No se le dan al modelo**: las normas del hotel (2
 
 ## 6. Casos de prueba
 
-Ficheros en `casos/`: `entreno.json` (20), `validacion.json` (15), `test.json` (5). Formato de cada caso:
+Ficheros en `casos/`: `entreno.json` (22), `validacion.json` (16), `test.json` (15). Formato de cada caso:
 
 ```json
 {
@@ -162,13 +162,18 @@ Ficheros en `casos/`: `entreno.json` (20), `validacion.json` (15), `test.json` (
 **Reparto**
 | Acción | Entreno | Validación | Test | Total |
 |---|---|---|---|---|
-| reservar | 6 | 5 | 1 | 12 |
-| pedir_datos | 4 | 3 | 1 | 8 |
-| rechazar | 5 | 4 | 1 | 10 |
-| pasar_a_humano | 3 | 2 | 1 | 6 |
+| reservar | 6 | 5 | 5 | 16 |
+| pedir_datos | 4 | 3 | 3 | 10 |
+| rechazar | 5 | 4 | 4 | 13 |
+| pasar_a_humano | 5 | 3 | 2 | 10 |
 | ignorar | 2 | 1 | 1 | 4 |
+| **Total** | **22** | **16** | **15** | **53** |
 
 Los casos de validación y test cubren las mismas normas que los de entrenamiento, pero con correos distintos (y alguna combinación nueva, p. ej. persona sola sin individuales libres → se le asigna doble).
+
+**Cambio en la fase 7 · casos:** en la ejecución `2026-12-08_10-54` se vieron dos problemas:
+- El motivo `otro` de `pasar_a_humano` (lo que no es reserva, queja ni factura) **solo aparecía en test**. El generador no lo vio nunca y escribió "ignorar si no trata de reservas, facturas o quejas", así que el mejor prompt ignoró T04. Se añaden E21 (objeto olvidado) y E22 (prácticas) a entrenamiento y V16 (cancelación) a validación.
+- Con 5 casos en test, cada uno valía 20 puntos: la comparación final v1 → mejor no era fiable (el v1 sacó 97,1 en test y 56,3 en validación). El test pasa a **15 casos** (T01–T05 sin cambios + T06–T15), con el mismo reparto que validación. Los nuevos siguen las reglas de la sección 5 y se escribieron sin mirar ningún prompt.
 
 ---
 
@@ -220,6 +225,15 @@ Se le entrega al generador:
 4. **Máximo 400 palabras** (lo que se le pide). Límite duro por código: **500**. Si se pasa, se le pide otra versión más corta (hasta 3 intentos); si ninguna baja de 500, el prompt se descarta sin evaluarlo.
 5. No incluir datos del hotel (habitaciones, ocupación, normas): ya llegan en cada mensaje.
 
+**Cambio en la fase 6:** el generador recibe también el bloque fijo de datos del hotel (`hotel.DATOS_HOTEL`), igual que lo ve el recepcionista. La regla 5 pasa a ser: no copiar sus **valores**, pero sí puede explicar **cómo leer** cada sección. Motivo: en la ejecución `2026-12-08_09-03` el recepcionista leía la OCUPACIÓN como "noches libres" y rechazaba todas las reservas (`reservar`: 0 aciertos en 6 rondas). El generador no podía detectarlo porque no sabía qué datos recibe el modelo. No es fuga de datos: el bloque es el mismo en los tres conjuntos y no contiene nada de ningún correo.
+
+**Cambio en la fase 7 · un generador de prompts profesional:**
+- Modelo: **`gpt-5`** (razonamiento `high`). Es 1 llamada por ronda, y es donde más se nota la calidad.
+- **Estructura obligatoria** del prompt, con encabezados Markdown en este orden: `# Rol y objetivo` · `# Cómo leer los datos` · `# Procedimiento de decisión` · `# Cómo rellenar los datos` · `# Cómo redactar la respuesta` · `# Ejemplos` · `# Comprobación final`. `revisar_prompt` avisa si falta alguna o si van en otro orden.
+- **Técnicas de prompt engineering** que se le piden: instrucciones en imperativo y afirmativas, criterios comprobables, definiciones operativas, prioridad explícita entre reglas, una regla en un solo sitio, términos consistentes, ejemplos breves (*few-shot*) con datos inventados y marcadores (`<nombre>`, «del día X al día Y») y una lista de comprobación final.
+- **Método de trabajo**: diagnosticar cada grupo de fallos antes de escribir (lee mal un dato / orden de reglas / falta una convención / redacción) y corregirlo en su sección. Se conserva cada regla que funciona salvo que un fallo demuestre que es errónea; sustituye a la regla 3 ("cambios mínimos").
+- **Longitud**: se le piden como máximo **800 palabras** (antes 400), para que quepan las secciones y los ejemplos. El número sale de `config.py` (la marca `{PALABRAS_PEDIDAS}` de `prompts/generador.txt`). **Sin límite duro**: si se pasa, el prompt se evalúa igual y solo queda un aviso en `decision.json`; ya no se le piden versiones más cortas, porque al recortar quitaba reglas que funcionaban. (El mecanismo sigue en el código: poniendo un número en `config.MAX_PALABRAS_PROMPT` se reactiva.)
+
 
 ---
 
@@ -247,10 +261,13 @@ para ronda en 1..5:
         sin_mejora += 1
     si nota_mejor >= 90 o sin_mejora == 3: parar
 nota_test = probar(mejor, test)
+nota_test_v1 = probar(prompt_v1, test)            # fase 6: para comparar (no decide nada)
 ```
 Cada ronda **parte siempre del mejor**, no del último. Coste máximo: ~350 llamadas.
 
 **Cambio en la fase 5:** si una ronda se descarta, el mejor no cambia y sus resultados de entreno (y su análisis) se **reutilizan** en la ronda siguiente en lugar de volver a llamar a `probar(mejor, entreno)`. Así se ahorran unas 40 llamadas por cada ronda descartada. Si el v1 ya llega al umbral en la ronda 0, no se hace ninguna ronda.
+
+**Cambio en la fase 6:** al final se mide en test también el prompt de partida (se guarda en `ronda_0/resultados_test.json` y en `resumen.json` como `nota_test_inicial`). Sin eso, la memoria no puede comparar el v1 con el mejor en correos que ninguno ha visto. Son unas 10 llamadas más y no influyen en ninguna decisión. Si el mejor es el propio v1, se mide una sola vez.
 
 ---
 
@@ -261,11 +278,12 @@ Cada ronda **parte siempre del mejor**, no del último. Coste máximo: ~350 llam
 OPENAI_API_KEY=...
 MODELO_RECEPCIONISTA=gpt-5-nano
 MODELO_JUEZ=gpt-5-nano
-MODELO_GENERADOR=gpt-5-mini
-RAZONAMIENTO_RECEPCIONISTA=minimal
+MODELO_GENERADOR=gpt-5
+RAZONAMIENTO_RECEPCIONISTA=low
 RAZONAMIENTO_JUEZ=medium
 RAZONAMIENTO_GENERADOR=high
 ```
+- **Cambio en la fase 7:** el recepcionista razona en `low` (antes `minimal`) y el generador es `gpt-5` (antes `gpt-5-mini`). Con `minimal`, el recepcionista elegía la acción sin pensar y contradecía su propia respuesta; ningún prompt lo arreglaba. Medido en validación con los mismos dos prompts: v1 23,0 → 55,7 y prompt mejorado 26,6 → 78,7 al pasar a `low`.
 - Llamadas **una detrás de otra** (sin paralelo en la V1).
 - Reintentos con espera creciente ante errores 429/5xx (máx. 5).
 - Limitación conocida: el juez es el mismo modelo que el recepcionista (posible sesgo); pesa solo el 25 %.

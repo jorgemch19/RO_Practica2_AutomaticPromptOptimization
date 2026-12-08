@@ -80,4 +80,29 @@
 - [x] `graficas.py` aguanta resultados vacíos (lo necesitan los falsos del orquestador)
 - [x] `README.md`: instalación, `.env`, comandos, autocomprobaciones y dónde mirar los resultados
 - [ ] Ejecución completa de principio a fin, copiada a `resultados_memoria/`
-- [ ] ✅ Probar: `python orquestador.py` sigue en ✅ y la ejecución nueva trae `graficas/` con las 3 PNG
+- [x] ✅ Probar: `python orquestador.py` sigue en ✅ y la ejecución nueva trae `graficas/` con las 3 PNG
+
+### 6C · Mejoras tras analizar `2026-12-08_09-03` (21,0 → 30,8)
+- [x] Diagnóstico: `reservar` no acierta en ninguna ronda; el recepcionista lee OCUPACIÓN como "noches libres" y el generador no puede verlo (no conoce los datos del hotel)
+- [x] El generador recibe `hotel.DATOS_HOTEL`; regla 5: no copiar valores, sí explicar cómo leer cada sección; leer la `respuesta` del modelo
+- [x] Test también del prompt de partida (`ronda_0/resultados_test.json`, `nota_test_inicial`)
+- [x] Gráfica 1: etiquetas de los descartados debajo del punto
+- [x] ✅ Probar (6C-A): autocomprobaciones de generador, orquestador, gráficas, analizador y evaluador en ✅
+- [x] ✅ Probar: `python main.py ronda` (`2026-12-08_09-54`: 23,0 → 26,6 ✅). El generador SÍ descubre cómo leer OCUPACIÓN, pero `reservar` sigue en 0 de 5: el recepcionista (`minimal`) no razona con coherencia
+- [x] Decidir: ¿razonamiento del recepcionista `low`? Experimento en validación: v1 23,0 → **55,7** y prompt de la ronda 26,6 → **78,7** (`2026-12-08_10-04` y `10-06`) → sí, `low`
+
+## Fase 7 · Un generador de prompts profesional
+- [x] Recepcionista con razonamiento `low` y generador `gpt-5` (`config.py`, `.env.example`; el `.env` lo cambia el usuario)
+- [x] `prompts/generador.txt` reescrito: estructura obligatoria de 7 secciones, técnicas de prompt engineering, diagnóstico por tipo de causa, conservar lo que funciona
+- [x] Límite de palabras 600/800, leído de `config.py` (marca `{PALABRAS_PEDIDAS}`)
+- [x] `revisar_prompt`: avisa si faltan secciones o van en otro orden
+- [x] ✅ Probar (7A): autocomprobaciones en ✅ (`generador.py` con 7 comprobaciones nuevas de estructura)
+- [x] ✅ Probar: `python main.py ronda` (`2026-12-08_10-23`): v1 59,8 → **84,7** ✅ (+24,8). Prompt con las 7 secciones, definiciones operativas y ejemplos con marcadores; 778 palabras (aviso, bajo el límite duro)
+- [x] Decidido: se piden 800 palabras y SIN límite duro (si se pasa, solo aviso; no se piden versiones más cortas). `MAX_PALABRAS_PROMPT = None`
+- [x] Ejecución completa `2026-12-08_10-54`: validación 56,3 → 81,8 → **96,6** (para por umbral en la ronda 2), pero test v1 97,1 → mejor 60,0
+- [x] Diagnóstico del test: motivo `otro` solo en test (T04 → `ignorar`), T01 pide el nombre con la firma en la misma línea, y 5 casos = 20 puntos por caso
+- [x] Casos: E21, E22 (`otro`) en entreno y V16 (`otro`) en validación; test de 5 a 15 casos (T06–T15). Comprobados con código (ids, reparto, disponibilidad)
+- [x] `analizador.py`: la autocomprobación lee el nº de casos de entreno en vez de tener 20 fijo
+- [x] Gráfica 1: el texto del umbral, a la izquierda (chocaba con la línea al pasar de 90)
+- [ ] El usuario revisa los casos nuevos
+- [ ] Ejecución completa final (la lanza el usuario), copiada a `resultados_memoria/`

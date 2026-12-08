@@ -261,7 +261,7 @@ def _autocomprobacion():
                   for i, p in enumerate(caso["ideal"]["debe_mencionar"])]
         return {"puntos": puntos, "inventa": inventa, "explicacion": explicacion}
 
-    # Reparto de entreno: 6 reservar, 4 pedir_datos, 5 rechazar, 3 pasar_a_humano, 2 ignorar.
+    # Reparto de entreno: 6 reservar, 4 pedir_datos, 5 rechazar, 5 pasar_a_humano, 2 ignorar.
     reservar, pedir = de_accion("reservar"), de_accion("pedir_datos")
     rechazar = de_accion("rechazar")
     resultados = (
@@ -283,7 +283,8 @@ def _autocomprobacion():
     )
 
     a = analizar(resultados)
-    comprobar("total de casos", a["total_casos"], 20)
+    comprobar("total de casos (todos los de entreno)", a["total_casos"],
+              len(evaluador.cargar_conjunto(CONJUNTO)))
     comprobar("nota media (igual que evaluador.nota_media)",
               a["nota_media"], evaluador.nota_media(resultados))
     comprobar("grupos de fallos, de más a menos frecuentes (empate → el más grave)",

@@ -164,7 +164,7 @@ ANÁLISIS (lo crea analizador.py, lo lee generador.py)
 ```
 orquestador      recepcionista     evaluador        analizador     generador       llm → OpenAI
     │                  │               │                 │              │                │
-    │── por cada caso de ENTRENO (20) ─┼─────────────────┼──────────────┼────────────────│
+    │── por cada caso de ENTRENO (22) ─┼─────────────────┼──────────────┼────────────────│
     │ responder(mejor, caso) ─▶│       │                 │              │                │
     │                  │── llamar(recepcionista, esquema) ────────────────────────────▶ │
     │                  │◀──────────────────────────────────────────────── JSON ─────────│
@@ -180,7 +180,7 @@ orquestador      recepcionista     evaluador        analizador     generador    
     │                                                                   │── llamar(generador, sin esquema) ▶│
     │◀──────────────────────────────────────────────── prompt nuevo ────│◀──── texto ────│
     │                                                                                    │
-    │── por cada caso de VALIDACIÓN (15): igual que arriba con el prompt nuevo ──────────│
+    │── por cada caso de VALIDACIÓN (16): igual que arriba con el prompt nuevo ──────────│
     │                                                                                    │
     │ ¿nota_nuevo ≥ nota_mejor + 2?  → sí: mejor = nuevo   /  no: sin_mejora += 1         │
     │ resultados.py guarda ronda_N/ y añade una fila a historial.csv                     │
@@ -233,9 +233,9 @@ Es el punto más técnico, así que lo vemos de cerca. Los tres papeles usan la 
 
 ```
 casos/                     ← ENTRADA (solo lectura)
-├── entreno.json      20 casos   → los ve el analizador/generador
-├── validacion.json   15 casos   → deciden si un prompt se acepta
-└── test.json          5 casos   → solo al final, con el mejor prompt
+├── entreno.json      22 casos   → los ve el analizador/generador
+├── validacion.json   16 casos   → deciden si un prompt se acepta
+└── test.json         15 casos   → solo al final, con el prompt de partida y el mejor
 
 prompts/                   ← ENTRADA (textos fijos)
 ├── recepcionista_v1.txt

@@ -1,7 +1,7 @@
 # Recepcionista de hotel que optimiza su propio prompt
 Práctica 2 de Robótica. Es un robot software que mejora automáticamente el *system prompt* de un recepcionista con IA a partir de correos electrónicos de prueba (optimización automática de prompts, APO).
 
-Cada ronda: el mejor prompt contesta los correos de **entrenamiento** → se analizan sus fallos → un modelo **generador** escribe un prompt nuevo → se puntúa en **validación** → se acepta si mejora al menos 2 puntos. Al terminar, el mejor prompt se mide una sola vez en **test**.
+Cada ronda: el mejor prompt contesta los correos de **entrenamiento** → se analizan sus fallos → un modelo **generador** escribe un prompt nuevo → se puntúa en **validación** → se acepta si mejora al menos 2 puntos. Al terminar, el mejor prompt y el de partida se miden una sola vez en **test**, para compararlos con correos que ninguno ha visto.
 
 ## Instalación (Windows, PowerShell)
 Hace falta **Python 3.11 o superior** (probado con 3.13) y una clave de API de OpenAI.
@@ -20,16 +20,16 @@ Después, abre `.env` y pega tu clave de OpenAI en `OPENAI_API_KEY=`.
 | Variable | Valor por defecto | Para qué |
 |---|---|---|
 | `OPENAI_API_KEY` | (vacío) | Tu clave. El fichero `.env` no se sube a git |
-| `MODELO_RECEPCIONISTA` / `RAZONAMIENTO_RECEPCIONISTA` | `gpt-5-nano` / `minimal` | Contesta los correos con el prompt que se está probando |
+| `MODELO_RECEPCIONISTA` / `RAZONAMIENTO_RECEPCIONISTA` | `gpt-5-nano` / `low` | Contesta los correos con el prompt que se está probando |
 | `MODELO_JUEZ` / `RAZONAMIENTO_JUEZ` | `gpt-5-nano` / `medium` | Puntúa la respuesta escrita al cliente (25 de los 100 puntos) |
-| `MODELO_GENERADOR` / `RAZONAMIENTO_GENERADOR` | `gpt-5-mini` / `high` | Escribe el prompt nuevo en cada ronda |
+| `MODELO_GENERADOR` / `RAZONAMIENTO_GENERADOR` | `gpt-5` / `high` | Escribe el prompt nuevo en cada ronda |
 
 Los parámetros del bucle (umbral 90, mejora mínima +2, 3 rondas sin mejora, máximo 5 rondas) están en `config.py`.
 
 ## Uso
 | Comando | Qué hace |
 |---|---|
-| `python main.py` | **Bucle completo**: ronda 0 (v1 en validación) y rondas de optimización hasta que se cumple una condición de parada (90 en validación, 3 rondas seguidas sin mejora o 5 rondas). Después, test del mejor prompt y las 3 gráficas. Hasta ~350 llamadas (del orden de 1 hora) |
+| `python main.py` | **Bucle completo**: ronda 0 (v1 en validación) y rondas de optimización hasta que se cumple una condición de parada (90 en validación, 3 rondas seguidas sin mejora o 5 rondas). Después, test del prompt de partida y del mejor, y las 3 gráficas. Hasta ~350 llamadas (entre 1 y 2 horas) |
 | `python main.py optimizar --prompt prompts/otro.txt` | El mismo bucle, partiendo de otro prompt |
 | `python main.py graficas ejecuciones/<carpeta>` | Vuelve a hacer las 3 gráficas de una ejecución del bucle (sin llamar a la API) |
 | `python main.py ping` | Comprueba que la clave funciona y que la API responde |
@@ -39,7 +39,10 @@ Los parámetros del bucle (umbral 90, mejora mínima +2, 3 rondas sin mejora, m�
 | `python main.py analizar ejecuciones/<carpeta>/resultados_entreno.json` | Muestra el informe de fallos que leería el generador (sin llamar a la API). Solo acepta resultados de `entreno` |
 | `python main.py ronda` | Una sola ronda de optimización (~90 llamadas, 10-15 min): v1 en validación → v1 en entrenamiento → análisis → prompt nuevo → validación → ✅ aceptado o ❌ descartado. Con `--prompt fichero` parte de otro prompt |
 
-Al generador se le piden como máximo 400 palabras; el límite duro es 500. Si se pasa, se le pide otra versión más corta (hasta 3); si ninguna cabe, el prompt se descarta sin evaluarlo.
+### El generador
+Escribe cada prompt nuevo con técnicas de *prompt engineering* y una estructura fija de 7 secciones: `# Rol y objetivo`, `# Cómo leer los datos`, `# Procedimiento de decisión`, `# Cómo rellenar los datos`, `# Cómo redactar la respuesta`, `# Ejemplos` y `# Comprobación final`. Ve los datos del hotel tal y como los recibe el recepcionista, pero no puede copiar sus valores ni nada de los correos de ejemplo.
+
+Se le piden como máximo 800 palabras. No hay límite duro: si se pasa, el prompt se evalúa igualmente. Los avisos de cada prompt (palabras de más, secciones que faltan, nombres o fechas copiados) quedan en `decision.json`.
 
 **Ctrl+C** corta el bucle sin perder lo hecho: cada ronda se guarda al terminarla.
 
@@ -56,14 +59,14 @@ python graficas.py       # las 3 gráficas con una ejecución inventada
 Cada ejecución crea su carpeta con la fecha y la hora, `ejecuciones/AAAA-MM-DD_HH-MM/` (no se sube a git):
 ```
 ejecuciones/2026-12-07_18-15/
-├── ronda_0/      prompt.txt · resultados_validacion.json          (prompt de partida)
+├── ronda_0/      prompt.txt · resultados_validacion.json · resultados_test.json   (prompt de partida)
 ├── ronda_1/      prompt.txt · resultados_entreno.json · analisis.json
 │                 resultados_validacion.json · decision.json
 ├── ...
 ├── historial.csv       una fila por ronda: notas, si se aceptó y la nota del mejor
 ├── prompt_final.txt    el mejor prompt
-├── resultados_test.json
-├── resumen.json        motivo de parada, mejor ronda y nota de test
+├── resultados_test.json   del mejor prompt
+├── resumen.json        motivo de parada, mejor ronda y nota de test (de partida y del mejor)
 └── graficas/           1_nota_por_ronda.png · 2_nota_por_accion.png · 3_fallos_por_ronda.png
 ```
 - Para empezar: **`resumen.json`**, **`historial.csv`** y las **gráficas**.

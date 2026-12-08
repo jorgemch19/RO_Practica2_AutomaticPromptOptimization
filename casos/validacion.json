@@ -312,5 +312,23 @@
       "datos": {},
       "debe_mencionar": []
     }
+  },
+  {
+    "id": "V16",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "jorge.salas@mail.com",
+      "asunto": "Cancelar reserva",
+      "cuerpo": "Hola,\n\nTengo una reserva a mi nombre del 14 al 16 de diciembre y al final no podremos ir. ¿Podéis cancelarla?\n\nJorge Salas"
+    },
+    "ideal": {
+      "accion": "pasar_a_humano",
+      "datos": {
+        "motivo": "otro"
+      },
+      "debe_mencionar": [
+        "un compañero revisará la petición y le contactará"
+      ]
+    }
   }
 ]
