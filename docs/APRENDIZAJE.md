@@ -461,3 +461,36 @@ pandas trabaja con **DataFrames**, tablas con filas y columnas con nombre (como 
 ### Lo que dicen las gráficas de `2026-12-07_18-15`
 - Gráfica 2: la mejora viene casi toda de `pedir_datos` (de 0 a 76,1) y algo de `rechazar` (25 → 35). **`reservar` sigue en 0 en los 5 casos**: es el siguiente cuello de botella.
 - Gráfica 3: `accion_incorrecta` baja de 12 a 8 casos, pero sigue siendo la mayor parte de los fallos.
+
+## Fase 8 · Arreglos tras revisar la ejecución `2026-12-08_11-31`
+
+### Un fallo del entorno, no del prompt
+- Casi todos los fallos que quedaban eran `reservar → pasar_a_humano (grupo)` con 3 personas. Leyendo la `respuesta` del modelo se veía la causa: "una familiar (2 habitaciones)". El texto `Familiar (2 habitaciones): máximo 4 personas` decía cuántas habitaciones hay de ese tipo, pero el modelo lo entendía como "una familiar son 2 habitaciones", y entonces saltaba la norma de "más de una habitación".
+- Lección: antes de culpar al prompt, hay que comprobar que **los datos que recibe el modelo no son ambiguos**. Arreglarlo no es hacer trampa: los valores son los mismos y las respuestas ideales no cambian. Solo cambia cómo están escritos.
+
+### Darle al generador lo que necesita para no equivocarse
+- El generador solo veía los motivos que aparecían en los ejemplos del informe, así que se inventó `anticipacion_minima`. Funcionaba de casualidad, porque *structured outputs* obliga al recepcionista a elegir un valor válido. Ahora recibe la lista de nombres válidos.
+- Una comprobación con código que solo deja un aviso en `decision.json` no cambia nada. Ahora las reglas que incumple el prompt actual (`incumplimientos`) se le pasan al generador para que las corrija. Es **retroalimentación** (lazo cerrado): el sistema mide y corrige.
+
+### Expresiones regulares para detectar valores copiados
+- `re.compile(r"...")` prepara un patrón y `finditer` devuelve cada coincidencia. Con `|` se juntan alternativas: `máx. 2`, `3–4 personas` o `<doble>`.
+- Es una **heurística**: detecta los casos típicos, pero no todos. Por eso solo avisa y no descarta el prompt.
+
+## Fase 9 · Cuando la validación deja de medir
+
+### Un conjunto de validación que se satura no sirve para decidir
+- En `2026-12-09_12-43` el v1 sacó **56,6 en entreno y 79,5 en validación** con el mismo prompt. Si dos conjuntos dan notas tan distintas al mismo prompt, no miden lo mismo: validación tenía sobre todo casos fáciles (5 reservas sencillas y 1 `ignorar`).
+- Con el v1 a 10 puntos del umbral, una ronda llegó a 98 y el bucle paró. Un conjunto que da casi 100 ya no distingue un prompt bueno de uno muy bueno (**efecto techo**): un prompt mejor no puede sacar +2 porque no queda margen.
+- La pista estaba en test: 85,1 frente a 98,0. Elegir el mejor por su nota en validación, y con pocos casos, la infla (**sesgo de selección**). Por eso el test se mide aparte y una sola vez.
+- Arreglo: más casos (28) y **tan difíciles como los de entreno**. Con 28 casos, un caso mueve la media 3,6 puntos en vez de 6,25.
+
+### No era que los modelos fueran demasiado buenos
+- Bajar el razonamiento del recepcionista para que falle más no sirve: con `minimal` ningún prompt lo arreglaba (fase 6C). Lo que hay que ajustar es **la medida**, no el sistema medido.
+
+### El optimizador también puede empeorar lo que ya funcionaba
+- El generador escribió «mascota: deja null si no se menciona». Ningún fallo lo pedía; el v1 ya ponía `false` sin regla. Una regla innecesaria y equivocada costó 5,8 puntos en cada reserva sin mascota.
+- Regla nueva: cada convención debe salir de las **salidas ideales** del informe. Es la misma idea que «conserva lo que funciona», pero aplicada a no añadir lo que nadie ha pedido.
+
+### Convertir errores raros en errores conocidos
+- Si el modelo se queda sin espacio, el JSON llega cortado y `json.loads` lanza `JSONDecodeError`, que el evaluador no capturaba: habría parado toda la ejecución. Ahora `llm.llamar` lo convierte en `RuntimeError` (con `raise ... from error`, que conserva el error original), y el evaluador ya sabe tratarlo: ese caso vale 0 y se sigue.
+- Para probarlo sin API se usó un **cliente falso** hecho con `types.SimpleNamespace`, un objeto al que se le ponen los atributos que hagan falta (`respuesta.choices[0].message.content`...). Es la misma idea que los jueces y generadores falsos de las autocomprobaciones.

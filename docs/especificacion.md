@@ -58,15 +58,15 @@ usando la información del hotel. Responde en el formato indicado.
 ```
 Hoy es martes 1 de diciembre de 2026.
 
-HOTEL
-- Individual (1 habitación): máximo 1 persona
-- Doble (3 habitaciones): máximo 2 personas. Admite mascotas.
-- Familiar (2 habitaciones): máximo 4 personas
+HOTEL (tipos de habitación; cada habitación se reserva entera para un solo grupo)
+- Individual: hay 1 habitación de este tipo. Capacidad de cada una: 1 persona.
+- Doble: hay 3 habitaciones de este tipo. Capacidad de cada una: 2 personas. Admite mascotas.
+- Familiar: hay 2 habitaciones de este tipo. Capacidad de cada una: 4 personas.
 Normas:
 - Estancia máxima de 14 noches.
 - Mascotas solo en habitaciones dobles.
 - Reservas con al menos 1 día de antelación.
-- Más de 4 personas o más de una habitación: lo gestiona una persona.
+- Más de 4 personas, o una petición de más de una habitación: lo gestiona una persona.
 
 OCUPACIÓN (noches sin habitaciones libres de ese tipo; el resto de diciembre está libre)
 - Individual: 10, 11 y 12 de diciembre
@@ -142,7 +142,7 @@ Son la "verdad" del sistema. **No se le dan al modelo**: las normas del hotel (2
 
 ## 6. Casos de prueba
 
-Ficheros en `casos/`: `entreno.json` (22), `validacion.json` (16), `test.json` (15). Formato de cada caso:
+Ficheros en `casos/`: `entreno.json` (22), `validacion.json` (28), `test.json` (15). Formato de cada caso:
 
 ```json
 {
@@ -162,18 +162,20 @@ Ficheros en `casos/`: `entreno.json` (22), `validacion.json` (16), `test.json` (
 **Reparto**
 | Acción | Entreno | Validación | Test | Total |
 |---|---|---|---|---|
-| reservar | 6 | 5 | 5 | 16 |
-| pedir_datos | 4 | 3 | 3 | 10 |
-| rechazar | 5 | 4 | 4 | 13 |
-| pasar_a_humano | 5 | 3 | 2 | 10 |
-| ignorar | 2 | 1 | 1 | 4 |
-| **Total** | **22** | **16** | **15** | **53** |
+| reservar | 6 | 8 | 5 | 19 |
+| pedir_datos | 4 | 6 | 3 | 13 |
+| rechazar | 5 | 7 | 4 | 16 |
+| pasar_a_humano | 5 | 5 | 2 | 12 |
+| ignorar | 2 | 2 | 1 | 5 |
+| **Total** | **22** | **28** | **15** | **65** |
 
 Los casos de validación y test cubren las mismas normas que los de entrenamiento, pero con correos distintos (y alguna combinación nueva, p. ej. persona sola sin individuales libres → se le asigna doble).
 
 **Cambio en la fase 7 · casos:** en la ejecución `2026-12-08_10-54` se vieron dos problemas:
 - El motivo `otro` de `pasar_a_humano` (lo que no es reserva, queja ni factura) **solo aparecía en test**. El generador no lo vio nunca y escribió "ignorar si no trata de reservas, facturas o quejas", así que el mejor prompt ignoró T04. Se añaden E21 (objeto olvidado) y E22 (prácticas) a entrenamiento y V16 (cancelación) a validación.
 - Con 5 casos en test, cada uno valía 20 puntos: la comparación final v1 → mejor no era fiable (el v1 sacó 97,1 en test y 56,3 en validación). El test pasa a **15 casos** (T01–T05 sin cambios + T06–T15), con el mismo reparto que validación. Los nuevos siguen las reglas de la sección 5 y se escribieron sin mirar ningún prompt.
+
+**Cambio en la fase 9 · validación más grande y tan difícil como entreno:** en `2026-12-09_12-43` el mismo prompt v1 sacó 56,6 en entreno y 79,5 en validación (`rechazar` 32 frente a 50; `pasar_a_humano` 35 frente a 80). Con 16 casos y el v1 ya en 79,5, una sola ronda llegó a 98,0 y el bucle paró por umbral, aunque en test el mejor sacaba 85,1 y aún tenía fallos claros. Se añaden **V17–V28** (12 casos; validación pasa de 16 a 28) de los tipos que más cuestan en entreno: respuesta a un hilo con las personas descritas, fechas que acaban justo antes de una noche ocupada, «N noches a partir del X», falta solo el nombre o solo la salida, «tres semanas» (estancia máxima), sin tipo libre en el que quepan, mascota con 3 personas, dos habitaciones para 3 personas (`grupo`), cambio de fechas de una reserva (`otro`) y publicidad. El reparto queda proporcional al de entreno. Comprobados con código (ids, reparto, disponibilidad y capacidad).
 
 ---
 
@@ -234,6 +236,14 @@ Se le entrega al generador:
 - **Método de trabajo**: diagnosticar cada grupo de fallos antes de escribir (lee mal un dato / orden de reglas / falta una convención / redacción) y corregirlo en su sección. Se conserva cada regla que funciona salvo que un fallo demuestre que es errónea; sustituye a la regla 3 ("cambios mínimos").
 - **Longitud**: se le piden como máximo **800 palabras** (antes 400), para que quepan las secciones y los ejemplos. El número sale de `config.py` (la marca `{PALABRAS_PEDIDAS}` de `prompts/generador.txt`). **Sin límite duro**: si se pasa, el prompt se evalúa igual y solo queda un aviso en `decision.json`; ya no se le piden versiones más cortas, porque al recortar quitaba reglas que funcionaban. (El mecanismo sigue en el código: poniendo un número en `config.MAX_PALABRAS_PROMPT` se reactiva.)
 
+**Cambio en la fase 8 · datos del hotel sin ambigüedad y prompts sin trampas:**
+- **Datos del hotel (sección 3.2):** antes ponían `Familiar (2 habitaciones): máximo 4 personas`, y el recepcionista lo leía como "una familiar son 2 habitaciones": pasaba a humano por `grupo` reservas normales de 3 personas (T01, T07, V08, E04, E05, E12, E14 en `2026-12-08_11-31`). Ahora cada línea dice cuántas habitaciones hay de ese tipo y la capacidad de **cada una**. Los valores son los mismos, así que las respuestas ideales no cambian.
+- **El generador recibe los nombres válidos** de acciones y motivos (`esquemas.ACCIONES` y `esquemas.MOTIVOS`). Antes solo veía los que salían en los ejemplos del informe y se inventó `anticipacion_minima` (el bueno es `sin_antelacion`).
+- **`revisar_prompt` avisa también** si el prompt copia valores del hotel (`máx. 2`, `3–4 personas`, `<doble>` como marcador) o usa acciones o motivos que no existen.
+- **El generador recibe las reglas que incumple el prompt actual** (`incumplimientos`: estructura, nombres, fechas, valores del hotel y nombres inexistentes), para corregirlas en la versión siguiente. La longitud no se le pasa, por lo explicado en la fase 7.
+
+**Cambio en la fase 9 · sin convenciones inventadas:** en `2026-12-09_12-43` el generador escribió «Mascota: … en otro caso deja null» sin que ningún fallo lo pidiera (la convención es `false`). El v1 ya lo hacía bien, así que el prompt nuevo perdió 35/6 puntos en cada reserva sin mascota (V02, V04, T08, T09). Regla 6 nueva en `prompts/generador.txt`: cada regla sobre cómo rellenar un campo debe coincidir con las salidas ideales del informe; si el informe no muestra un campo, no se da regla para él.
+
 
 ---
 
@@ -263,7 +273,7 @@ para ronda en 1..5:
 nota_test = probar(mejor, test)
 nota_test_v1 = probar(prompt_v1, test)            # fase 6: para comparar (no decide nada)
 ```
-Cada ronda **parte siempre del mejor**, no del último. Coste máximo: ~350 llamadas.
+Cada ronda **parte siempre del mejor**, no del último. Coste máximo: ~600 llamadas (con 28 casos de validación, fase 9).
 
 **Cambio en la fase 5:** si una ronda se descarta, el mejor no cambia y sus resultados de entreno (y su análisis) se **reutilizan** en la ronda siguiente en lugar de volver a llamar a `probar(mejor, entreno)`. Así se ahorran unas 40 llamadas por cada ronda descartada. Si el v1 ya llega al umbral en la ronda 0, no se hace ninguna ronda.
 

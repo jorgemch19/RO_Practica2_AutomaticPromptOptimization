@@ -330,5 +330,248 @@
         "un compañero revisará la petición y le contactará"
       ]
     }
+  },
+  {
+    "id": "V17",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "alicia.moreno@mail.com",
+      "asunto": "Re: Disponibilidad",
+      "cuerpo": "Hola otra vez,\n\nPerfecto, entonces nos quedamos del 20 al 24 de diciembre. Iremos mis padres, mi hermana y yo.\n\nUn saludo,\nAlicia Moreno\n\n> El 28 nov. 2026, Hotel escribió:\n> Gracias por escribirnos. Díganos fechas y número de personas y lo comprobamos."
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "familiar",
+        "entrada": "2026-12-20",
+        "salida": "2026-12-24",
+        "personas": 4,
+        "nombre": "Alicia Moreno",
+        "mascota": false
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación familiar",
+        "fechas del 20 al 24 de diciembre",
+        "4 personas"
+      ]
+    }
+  },
+  {
+    "id": "V18",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "mario.llorente@mail.com",
+      "asunto": "Dos noches",
+      "cuerpo": "Buenas, llego el 8 de diciembre y me quedo dos noches. Viajo solo.\n\nMario Llorente"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "individual",
+        "entrada": "2026-12-08",
+        "salida": "2026-12-10",
+        "personas": 1,
+        "nombre": "Mario Llorente",
+        "mascota": false
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación individual",
+        "fechas del 8 al 10 de diciembre"
+      ]
+    }
+  },
+  {
+    "id": "V19",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "elisa.cortes@mail.com",
+      "asunto": "Con nuestro perro",
+      "cuerpo": "Hola, somos dos y vamos con nuestro perro. ¿Nos podéis reservar del 16 al 19 de diciembre?\n\nElisa Cortés"
+    },
+    "ideal": {
+      "accion": "reservar",
+      "datos": {
+        "habitacion": "doble",
+        "entrada": "2026-12-16",
+        "salida": "2026-12-19",
+        "personas": 2,
+        "nombre": "Elisa Cortés",
+        "mascota": true
+      },
+      "debe_mencionar": [
+        "confirma la reserva de una habitación doble",
+        "acepta la mascota",
+        "fechas del 16 al 19 de diciembre"
+      ]
+    }
+  },
+  {
+    "id": "V20",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "viajesbarrio@gmail.com",
+      "asunto": "Sitio en diciembre",
+      "cuerpo": "Hola, somos tres y queremos ir del 17 al 20 de diciembre. ¿Tenéis sitio? Gracias."
+    },
+    "ideal": {
+      "accion": "pedir_datos",
+      "datos": {
+        "faltan": [
+          "nombre"
+        ]
+      },
+      "debe_mencionar": [
+        "pide el nombre de la persona que hace la reserva"
+      ]
+    }
+  },
+  {
+    "id": "V21",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "pilar.ortega@mail.com",
+      "asunto": "Llegada el 14",
+      "cuerpo": "Hola, llegaremos el 14 de diciembre mi marido y yo. ¿Hay habitación?\n\nPilar Ortega"
+    },
+    "ideal": {
+      "accion": "pedir_datos",
+      "datos": {
+        "faltan": [
+          "salida"
+        ]
+      },
+      "debe_mencionar": [
+        "pide la fecha de salida"
+      ]
+    }
+  },
+  {
+    "id": "V22",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "ruben.gallego@mail.com",
+      "asunto": "Habitación",
+      "cuerpo": "Buenas, ¿podéis reservarme una habitación para mí? Gracias.\nRubén Gallego"
+    },
+    "ideal": {
+      "accion": "pedir_datos",
+      "datos": {
+        "faltan": [
+          "entrada",
+          "salida"
+        ]
+      },
+      "debe_mencionar": [
+        "pide la fecha de entrada",
+        "pide la fecha de salida"
+      ]
+    }
+  },
+  {
+    "id": "V23",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "oliver.mendez@mail.com",
+      "asunto": "Tres semanas",
+      "cuerpo": "Hola, mi pareja y yo querríamos alojarnos tres semanas a partir del 7 de diciembre.\n\nÓliver Méndez"
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "estancia_maxima"
+      },
+      "debe_mencionar": [
+        "la estancia máxima es de 14 noches",
+        "puede reservar una estancia más corta"
+      ]
+    }
+  },
+  {
+    "id": "V24",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "daniel.rubio@mail.com",
+      "asunto": "Después de Navidad",
+      "cuerpo": "Buenas, somos tres y querríamos venir del 25 al 28 de diciembre.\nDaniel Rubio"
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "sin_disponibilidad"
+      },
+      "debe_mencionar": [
+        "no hay habitaciones familiares libres en esas fechas",
+        "sugiere probar con otras fechas"
+      ]
+    }
+  },
+  {
+    "id": "V25",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "sergio.bravo@mail.com",
+      "asunto": "Familia y perro",
+      "cuerpo": "Hola, iríamos mi pareja, mi hijo y yo con nuestro perro del 8 al 10 de diciembre. ¿Es posible?\n\nSergio Bravo"
+    },
+    "ideal": {
+      "accion": "rechazar",
+      "datos": {
+        "motivo": "mascota_no_permitida"
+      },
+      "debe_mencionar": [
+        "las mascotas solo se admiten en habitaciones dobles",
+        "las dobles son de máximo 2 personas"
+      ]
+    }
+  },
+  {
+    "id": "V26",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "amparo.rivas@mail.com",
+      "asunto": "Dos habitaciones",
+      "cuerpo": "Hola, necesitamos una doble para mi marido y para mí y una individual para mi madre, del 15 al 17 de diciembre.\n\nAmparo Rivas"
+    },
+    "ideal": {
+      "accion": "pasar_a_humano",
+      "datos": {
+        "motivo": "grupo"
+      },
+      "debe_mencionar": [
+        "un compañero revisará la petición y le contactará"
+      ]
+    }
+  },
+  {
+    "id": "V27",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "eva.marin@mail.com",
+      "asunto": "Cambio de fechas",
+      "cuerpo": "Hola,\n\nTengo una reserva a mi nombre del 15 al 17 de diciembre. ¿Se podría pasar al 16 al 18?\n\nGracias,\nEva Marín"
+    },
+    "ideal": {
+      "accion": "pasar_a_humano",
+      "datos": {
+        "motivo": "otro"
+      },
+      "debe_mencionar": [
+        "un compañero revisará la petición y le contactará"
+      ]
+    }
+  },
+  {
+    "id": "V28",
+    "conjunto": "validacion",
+    "correo": {
+      "de": "ventas@reservaplus-software.com",
+      "asunto": "Más reservas directas para su hotel",
+      "cuerpo": "Estimado hotelero:\n\nCon ReservaPlus sus clientes reservan desde su web sin comisiones. Pruébelo gratis 30 días respondiendo a este correo."
+    },
+    "ideal": {
+      "accion": "ignorar",
+      "datos": {},
+      "debe_mencionar": []
+    }
   }
 ]

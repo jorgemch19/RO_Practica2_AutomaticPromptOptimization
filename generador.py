@@ -15,7 +15,13 @@ como encabezados Markdown y en ese orden (lo pide prompts/generador.txt).
 
 `revisar_prompt` comprueba con código el resto de reglas que se pueden
 comprobar (palabras de más, secciones que faltan, nombres o fechas copiados
-de los correos). No bloquea: devuelve avisos para que una persona decida.
+de los correos, valores del hotel copiados y acciones o motivos que no
+existen). No bloquea: devuelve avisos para que una persona decida.
+
+Fase 8: el generador recibe además la lista de acciones y motivos válidos y
+las reglas que incumple el prompt actual (`incumplimientos`), para que las
+corrija en la versión siguiente. La longitud no se le dice: al pedirle
+prompts más cortos recortaba reglas que funcionaban (fase 7).
 
 Ejecutar este fichero (`python generador.py`) lanza una autocomprobación que
 no llama a la API.
@@ -25,6 +31,7 @@ import re
 
 import analizador
 import config
+import esquemas
 import evaluador
 import hotel
 import llm
@@ -87,21 +94,33 @@ def mensaje_generador(prompt_actual, analisis, palabras_anterior=None):
     pero no puede saber si es porque lee mal esos datos. No es fuga de datos:
     son iguales en entreno, validación y test, y no dicen nada de ningún correo.
 
+    También lleva los nombres válidos de acciones y motivos (sin ellos, el
+    generador solo ve los que salen en los ejemplos del informe y se inventa
+    otros, como `anticipacion_minima`) y las reglas que el prompt actual
+    incumple según `incumplimientos`, para que las corrija.
+
     Si es un reintento, palabras_anterior dice cuánto ocupaba la versión
     rechazada, y se le pide una más corta.
     """
+    problemas = incumplimientos(prompt_actual)
     mensaje = (
         f"DATOS DEL HOTEL (lo que recibe el recepcionista antes de cada correo)\n"
         f"<<<\n"
         f"{hotel.DATOS_HOTEL}\n"
         f">>>\n"
         f"\n"
+        f"NOMBRES VÁLIDOS DEL JSON (usa solo estos, escritos exactamente así)\n"
+        f"- accion: {', '.join(esquemas.ACCIONES)}\n"
+        f"- motivo: {', '.join(esquemas.MOTIVOS)}\n"
+        f"\n"
         f"PROMPT ACTUAL\n"
         f"<<<\n"
         f"{prompt_actual}\n"
         f">>>\n"
         f"\n"
-        f"{analizador.analisis_a_texto(analisis)}"
+        f"REGLAS QUE INCUMPLE EL PROMPT ACTUAL (comprobado con código; corrígelas)\n"
+        + ("\n".join(f"- {p}" for p in problemas) if problemas else "Ninguna.")
+        + f"\n\n{analizador.analisis_a_texto(analisis)}"
     )
     if palabras_anterior:
         mensaje += (f"\n\nAVISO: tu versión anterior tenía {palabras_anterior} palabras "
@@ -184,6 +203,20 @@ _FECHA = re.compile(r"\b\d{1,2} de (diciembre|enero)\b|\b2026-\d{2}-\d{2}\b|\b\d
                     re.IGNORECASE)
 
 
+# Valores del hotel copiados: "máx. 2", "máximo 4", "3–4 personas", "14 noches",
+# "2 habitaciones"... y tipos de habitación usados como marcador ("<doble>").
+_VALOR_HOTEL = re.compile(
+    r"\bm[aá]x(?:imo|\.)?\s*\d+"
+    r"|\b\d+(?:\s*[–-]\s*\d+)?\s+(?:personas?|noches?|habitaci[oó]n(?:es)?)\b"
+    r"|<(?:individual|doble|familiar)>",
+    re.IGNORECASE)
+
+# Identificadores con guion bajo ("pasar_a_humano", "sin_antelacion"...): si
+# no son una acción o un motivo del esquema, el prompt se los ha inventado.
+_IDENTIFICADOR = re.compile(r"\b[a-z]+(?:_[a-z]+)+\b")
+NOMBRES_VALIDOS = set(esquemas.ACCIONES) | set(esquemas.MOTIVOS)
+
+
 def _textos_de_entreno(casos):
     """Nombres y correos de los casos de entrenamiento (lo que no se puede copiar)."""
     textos = set()
@@ -213,17 +246,28 @@ def problemas_de_estructura(prompt):
 
 
 def revisar_prompt(prompt, casos=None):
-    """Avisos sobre un prompt generado: longitud, estructura, nombres, correos y fechas copiados."""
-    if casos is None:
-        casos = evaluador.cargar_conjunto(analizador.CONJUNTO)
+    """Avisos sobre un prompt generado: longitud + `incumplimientos`."""
     avisos = []
-
     palabras = contar_palabras(prompt)
     if palabras > config.PALABRAS_PEDIDAS:
         limite_duro = (f"; límite duro {config.MAX_PALABRAS_PROMPT}"
                        if config.MAX_PALABRAS_PROMPT is not None else "")
         avisos.append(f"Tiene {palabras} palabras (se pidieron como máximo "
                       f"{config.PALABRAS_PEDIDAS}{limite_duro})")
+    return avisos + incumplimientos(prompt, casos)
+
+
+def incumplimientos(prompt, casos=None):
+    """Reglas del generador que incumple un prompt, comprobadas con código.
+
+    Estructura, nombres o correos de entreno, fechas concretas, valores del
+    hotel y acciones o motivos que no existen. No incluye la longitud: esta
+    lista también se le pasa al generador, y pedirle prompts más cortos le
+    hacía quitar reglas que funcionaban.
+    """
+    if casos is None:
+        casos = evaluador.cargar_conjunto(analizador.CONJUNTO)
+    avisos = []
 
     faltan, desordenadas = problemas_de_estructura(prompt)
     if faltan:
@@ -240,6 +284,16 @@ def revisar_prompt(prompt, casos=None):
     fechas = sorted({m.group(0) for m in _FECHA.finditer(prompt)})
     if fechas:
         avisos.append(f"Contiene fechas concretas: {', '.join(fechas)}")
+
+    valores = sorted({m.group(0) for m in _VALOR_HOTEL.finditer(prompt)})
+    if valores:
+        avisos.append(f"Copia valores del hotel (capacidades, umbrales o tipos en los "
+                      f"ejemplos): {', '.join(valores)}")
+
+    inventados = sorted({m.group(0) for m in _IDENTIFICADOR.finditer(prompt)}
+                        - NOMBRES_VALIDOS)
+    if inventados:
+        avisos.append(f"Usa acciones o motivos que no existen: {', '.join(inventados)}")
 
     return avisos
 
@@ -288,6 +342,24 @@ def _autocomprobacion():
               revisar_prompt(f"{bueno}\nDel 15 de diciembre al 2026-12-18.", casos),
               ["Contiene fechas concretas: 15 de diciembre, 2026-12-18"])
 
+    print("\nValores del hotel y nombres del esquema (fase 8)")
+    comprobar("capacidades, umbrales y tipos como marcador → aviso",
+              revisar_prompt(f"{bueno}\nMascotas solo en <doble> (máx. 2). No pases a humano "
+                             f"por 3–4 personas.", casos),
+              ["Copia valores del hotel (capacidades, umbrales o tipos en los ejemplos): "
+               "3–4 personas, <doble>, máx. 2"])
+    comprobar("marcadores y fórmulas generales no dan aviso",
+              revisar_prompt(f"{bueno}\n<tipo> para <N> personas, noches E, E+1, …, S−1; "
+                             f"una sola habitación.", casos), [])
+    comprobar("un motivo inventado → aviso",
+              revisar_prompt(f"{bueno}\nrechazar (anticipacion_minima) o pasar_a_humano (grupo)",
+                             casos),
+              ["Usa acciones o motivos que no existen: anticipacion_minima"])
+    comprobar("acciones y motivos válidos no dan aviso",
+              revisar_prompt(f"{bueno}\n" + " ".join(sorted(NOMBRES_VALIDOS)), casos), [])
+    comprobar("incumplimientos no habla de la longitud",
+              incumplimientos(bueno + " palabra" * config.PALABRAS_PEDIDAS, casos), [])
+
     print("\nEstructura del prompt")
     sin_ejemplos = bueno.replace("# Ejemplos\n", "")
     comprobar("falta una sección → aviso con su nombre",
@@ -315,6 +387,12 @@ def _autocomprobacion():
     comprobar("...y los datos del hotel tal cual los ve el recepcionista, antes del prompt",
               0 <= mensaje.find(hotel.DATOS_HOTEL) < mensaje.find("PROMPT DE PRUEBA"), True)
     comprobar("el primer mensaje no lleva aviso de longitud", "AVISO" in mensaje, False)
+    comprobar("...lleva todos los motivos válidos",
+              all(m in mensaje for m in esquemas.MOTIVOS), True)
+    comprobar("...y las reglas que incumple el prompt actual",
+              "Le faltan secciones" in mensaje, True)
+    comprobar("con un prompt que no incumple nada → 'Ninguna.'",
+              "corrígelas)\nNinguna." in mensaje_generador(bueno, analisis), True)
 
     # Generadores falsos (sin API) que devuelven las respuestas indicadas.
     llamadas = []

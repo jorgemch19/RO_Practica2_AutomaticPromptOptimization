@@ -106,3 +106,23 @@
 - [x] Gráfica 1: el texto del umbral, a la izquierda (chocaba con la línea al pasar de 90)
 - [ ] El usuario revisa los casos nuevos
 - [ ] Ejecución completa final (la lanza el usuario), copiada a `resultados_memoria/`
+
+## Fase 8 · Arreglos tras revisar `2026-12-08_11-31`
+- [x] `hotel.py` (y sección 3.2 de la especificación): cada tipo dice cuántas habitaciones hay y la capacidad de cada una. Antes "Familiar (2 habitaciones)" se leía como "una familiar = 2 habitaciones" → `grupo` en 7 casos
+- [x] `generador.py`: el generador recibe los nombres válidos de acciones y motivos y las reglas que incumple el prompt actual (`incumplimientos`)
+- [x] `revisar_prompt`: avisa de valores del hotel copiados y de acciones o motivos inexistentes
+- [x] `prompts/generador.txt`: los ejemplos tampoco pueden copiar valores del hotel; solo nombres válidos
+- [x] ✅ Probar: las 5 autocomprobaciones en ✅ (`generador.py` con 8 comprobaciones nuevas)
+- [x] Ejecución completa nueva `2026-12-09_12-43`: validación 79,5 → **98,0** (para por umbral en la ronda 1), test v1 78,9 → mejor 85,1
+
+## Fase 9 · Validación que discrimina y generador sin convenciones inventadas
+- [x] Diagnóstico de `2026-12-09_12-43`: el v1 saca 56,6 en entreno y 79,5 en validación (validación más fácil); con 16 casos, una ronda llega al umbral y el bucle para con fallos claros (98,0 en validación, 85,1 en test)
+- [x] Diagnóstico: el generador se inventa «mascota: null si no se menciona» (la convención es `false`) → −5,8 en V02, V04, T08, T09
+- [x] `casos/validacion.json`: V17–V28 (de 16 a 28 casos), tipos difíciles de entreno, reparto proporcional. Comprobados con código
+- [x] `prompts/generador.txt`: regla 6, las convenciones de los campos deben coincidir con las salidas ideales del informe
+- [x] `llm.py`: JSON cortado (`finish_reason == "length"`) o no válido → `RuntimeError` (el caso vale 0 y el bucle sigue)
+- [x] Especificación (secciones 6, 9 y 10) y README (número de llamadas) actualizados
+- [x] ✅ Probar: las 5 autocomprobaciones en ✅ (65 casos con salida perfecta = 100); `llm.llamar` probado con un cliente falso
+- [ ] El usuario revisa V17–V28
+- [ ] Ejecución completa nueva (la lanza el usuario) y comparar con `2026-12-09_12-43`
+- [ ] Copiar la ejecución final a `resultados_memoria/`

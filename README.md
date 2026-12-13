@@ -29,7 +29,7 @@ Los parámetros del bucle (umbral 90, mejora mínima +2, 3 rondas sin mejora, m�
 ## Uso
 | Comando | Qué hace |
 |---|---|
-| `python main.py` | **Bucle completo**: ronda 0 (v1 en validación) y rondas de optimización hasta que se cumple una condición de parada (90 en validación, 3 rondas seguidas sin mejora o 5 rondas). Después, test del prompt de partida y del mejor, y las 3 gráficas. Hasta ~350 llamadas (entre 1 y 2 horas) |
+| `python main.py` | **Bucle completo**: ronda 0 (v1 en validación) y rondas de optimización hasta que se cumple una condición de parada (90 en validación, 3 rondas seguidas sin mejora o 5 rondas). Después, test del prompt de partida y del mejor, y las 3 gráficas. Hasta ~600 llamadas (entre 2 y 3 horas) |
 | `python main.py optimizar --prompt prompts/otro.txt` | El mismo bucle, partiendo de otro prompt |
 | `python main.py graficas ejecuciones/<carpeta>` | Vuelve a hacer las 3 gráficas de una ejecución del bucle (sin llamar a la API) |
 | `python main.py ping` | Comprueba que la clave funciona y que la API responde |
@@ -37,12 +37,12 @@ Los parámetros del bucle (umbral 90, mejora mínima +2, 3 rondas sin mejora, m�
 | `python main.py evaluar validacion` | Nota completa (código + juez LLM) del prompt v1 en un conjunto (`entreno`, `validacion` o `test`): una línea por caso, con la explicación del juez si pierde puntos de respuesta, y la media |
 | `python main.py evaluar entreno --prompt prompts/otro.txt` | Lo mismo con otro prompt |
 | `python main.py analizar ejecuciones/<carpeta>/resultados_entreno.json` | Muestra el informe de fallos que leería el generador (sin llamar a la API). Solo acepta resultados de `entreno` |
-| `python main.py ronda` | Una sola ronda de optimización (~90 llamadas, 10-15 min): v1 en validación → v1 en entrenamiento → análisis → prompt nuevo → validación → ✅ aceptado o ❌ descartado. Con `--prompt fichero` parte de otro prompt |
+| `python main.py ronda` | Una sola ronda de optimización (~150 llamadas, 15-25 min): v1 en validación → v1 en entrenamiento → análisis → prompt nuevo → validación → ✅ aceptado o ❌ descartado. Con `--prompt fichero` parte de otro prompt |
 
 ### El generador
 Escribe cada prompt nuevo con técnicas de *prompt engineering* y una estructura fija de 7 secciones: `# Rol y objetivo`, `# Cómo leer los datos`, `# Procedimiento de decisión`, `# Cómo rellenar los datos`, `# Cómo redactar la respuesta`, `# Ejemplos` y `# Comprobación final`. Ve los datos del hotel tal y como los recibe el recepcionista, pero no puede copiar sus valores ni nada de los correos de ejemplo.
 
-Se le piden como máximo 800 palabras. No hay límite duro: si se pasa, el prompt se evalúa igualmente. Los avisos de cada prompt (palabras de más, secciones que faltan, nombres o fechas copiados) quedan en `decision.json`.
+Se le piden como máximo 800 palabras. No hay límite duro: si se pasa, el prompt se evalúa igualmente. Los avisos de cada prompt (palabras de más, secciones que faltan, nombres o fechas copiados, valores del hotel copiados, acciones o motivos que no existen) quedan en `decision.json`. Salvo el de longitud, también se le pasan al generador en la ronda siguiente para que los corrija.
 
 **Ctrl+C** corta el bucle sin perder lo hecho: cada ronda se guarda al terminarla.
 

@@ -88,4 +88,12 @@ def llamar(modelo, razonamiento, system, user, esquema=None):
 
     if esquema is None:
         return mensaje.content
-    return json.loads(mensaje.content)
+    # Si se queda sin espacio a mitad de respuesta, el JSON llega cortado.
+    # Se convierte en RuntimeError para que el evaluador lo trate como un
+    # fallo de ese caso (nota 0) y no pare toda la ejecución.
+    if respuesta.choices[0].finish_reason == "length":
+        raise RuntimeError("El modelo se quedó sin espacio y el JSON está incompleto")
+    try:
+        return json.loads(mensaje.content)
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"El modelo devolvió un JSON no válido ({error})") from error
