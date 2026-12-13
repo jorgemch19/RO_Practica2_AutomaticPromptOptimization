@@ -21,11 +21,14 @@ load_dotenv(RAIZ / ".env")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 
 # --- Modelo y razonamiento de cada papel ----------------------------------
-MODELO_RECEPCIONISTA = os.getenv("MODELO_RECEPCIONISTA", "gpt-5-nano")
-MODELO_JUEZ = os.getenv("MODELO_JUEZ", "gpt-5-nano")
+# Dic. 2026: OpenAI retiró la familia GPT-5 el 11/12/2026. Se usan sus
+# sustitutos oficiales: gpt-5-nano → gpt-6-luna y gpt-5 → gpt-6.2-sol.
+# Las ejecuciones guardadas en ejecuciones/ se hicieron con gpt-5-nano y gpt-5.
+MODELO_RECEPCIONISTA = os.getenv("MODELO_RECEPCIONISTA", "gpt-6-luna")
+MODELO_JUEZ = os.getenv("MODELO_JUEZ", "gpt-6-luna")
 # Fase 7: el generador pasa de gpt-5-mini a gpt-5 (1 llamada por ronda: encarece
 # poco y es donde más se nota la calidad del prompt).
-MODELO_GENERADOR = os.getenv("MODELO_GENERADOR", "gpt-5")
+MODELO_GENERADOR = os.getenv("MODELO_GENERADOR", "gpt-6.2-sol")
 
 # Fase 7: "low" en vez de "minimal". Con "minimal" el recepcionista elige la
 # acción casi sin pensar y ningún prompt lo arregla (v1 23,0 → prompt mejorado

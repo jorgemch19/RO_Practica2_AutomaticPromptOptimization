@@ -47,9 +47,9 @@ def _es_reintentable(error):
 def llamar(modelo, razonamiento, system, user, esquema=None):
     """Manda un mensaje al modelo y devuelve su respuesta.
 
-    - modelo: p. ej. "gpt-5-nano"
-    - razonamiento: cuánto "piensa" antes de responder ("minimal", "low",
-      "medium" o "high")
+    - modelo: p. ej. "gpt-6-luna"
+    - razonamiento: cuánto "piensa" antes de responder ("low", "medium"
+      o "high"; los valores admitidos dependen del modelo)
     - system: instrucciones de comportamiento (el prompt que optimizamos)
     - user: los datos concretos de esta llamada (hotel + correo)
     - esquema: si se pasa (ver esquemas.py), se obliga al modelo a responder

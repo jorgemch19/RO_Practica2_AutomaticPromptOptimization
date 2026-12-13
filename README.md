@@ -1,5 +1,5 @@
 # Recepcionista de hotel que optimiza su propio prompt
-Práctica 2 de Robótica. Es un robot software que mejora automáticamente el *system prompt* de un recepcionista con IA a partir de correos electrónicos de prueba (optimización automática de prompts, APO).
+Práctica 2 de Robótica hecha por Jorge Moya Chamorro (Grupo CIT41). Es un robot software que mejora automáticamente el *system prompt* de un recepcionista con IA a partir de correos electrónicos de prueba (optimización automática de prompts, APO).
 
 Cada ronda: el mejor prompt contesta los correos de **entrenamiento** → se analizan sus fallos → un modelo **generador** escribe un prompt nuevo → se puntúa en **validación** → se acepta si mejora al menos 2 puntos. Al terminar, el mejor prompt y el de partida se miden una sola vez en **test**, para compararlos con correos que ninguno ha visto.
 
@@ -20,9 +20,11 @@ Después, abre `.env` y pega tu clave de OpenAI en `OPENAI_API_KEY=`.
 | Variable | Valor por defecto | Para qué |
 |---|---|---|
 | `OPENAI_API_KEY` | (vacío) | Tu clave. El fichero `.env` no se sube a git |
-| `MODELO_RECEPCIONISTA` / `RAZONAMIENTO_RECEPCIONISTA` | `gpt-5-nano` / `low` | Contesta los correos con el prompt que se está probando |
-| `MODELO_JUEZ` / `RAZONAMIENTO_JUEZ` | `gpt-5-nano` / `medium` | Puntúa la respuesta escrita al cliente (25 de los 100 puntos) |
-| `MODELO_GENERADOR` / `RAZONAMIENTO_GENERADOR` | `gpt-5` / `high` | Escribe el prompt nuevo en cada ronda |
+| `MODELO_RECEPCIONISTA` / `RAZONAMIENTO_RECEPCIONISTA` | `gpt-6-luna` / `low` | Contesta los correos con el prompt que se está probando |
+| `MODELO_JUEZ` / `RAZONAMIENTO_JUEZ` | `gpt-6-luna` / `medium` | Puntúa la respuesta escrita al cliente (25 de los 100 puntos) |
+| `MODELO_GENERADOR` / `RAZONAMIENTO_GENERADOR` | `gpt-6.2-sol` / `high` | Escribe el prompt nuevo en cada ronda |
+
+> La ejecución de `ejecuciones/` se hizo con `gpt-5-nano` y `gpt-5`. OpenAI retiró esos modelos el 11/12/2026, así que los valores por defecto son ya sus sustitutos oficiales. Con ellos las notas pueden no coincidir exactamente con las de la memoria.
 
 Los parámetros del bucle (umbral 90, mejora mínima +2, 3 rondas sin mejora, máximo 5 rondas) están en `config.py`.
 
@@ -73,10 +75,10 @@ ejecuciones/2026-12-07_18-15/
 - Dentro de `ronda_N/`, `resultados_entreno.json` y `analisis.json` son del prompt **de partida** de esa ronda (el mejor hasta entonces). `prompt.txt` (el prompt nuevo), `resultados_validacion.json` y `decision.json` (notas, si se acepta y avisos) son del **nuevo**.
 - En cada `resultados_*.json` hay, por caso, el JSON del modelo, la nota desglosada (acción 40 + datos 35 + respuesta 25), el tipo de fallo y el veredicto del juez.
 
-La ejecución usada en la memoria está copiada en **`resultados_memoria/`**.
+La ejecución final y usada en la memoria es la única ejecución de la carpeta ejecuciones
 
 ## Documentación
-- `docs/especificacion.md`: qué hace el programa y cómo puntúa.
+- `docs/especificacion.md`: Especificación del sistema hecha antes del desarrollo de la práctica
 - `docs/plan.md` y `docs/todo.md`: plan de construcción por fases.
 - `docs/ARQUITECTURA.md`: cómo encajan los módulos.
 - `docs/APRENDIZAJE.md`: conceptos aprendidos en cada fase.
